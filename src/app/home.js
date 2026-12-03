@@ -45,10 +45,10 @@ function renderStars(earned, max) {
   return `<span class="stars" aria-label="별 ${max}개 중 ${earned}개">${"★".repeat(earned)}<span class="stars__empty">${"★".repeat(Math.max(0, max - earned))}</span></span>`;
 }
 
-function renderCard(lesson) {
+function renderCard(lesson, next) {
   const earned = Math.min(lessonStars(lesson.id), lesson.stars);
   return `
-    <a class="lesson-card${earned >= lesson.stars ? " is-complete" : ""}" href="${lessonHref(lesson.id)}">
+    <a class="lesson-card${earned >= lesson.stars ? " is-complete" : ""}${next ? " is-next" : ""}" href="${lessonHref(lesson.id)}">
       ${renderCover(lesson.cover)}
       <div class="lesson-card__body">
         <p class="lesson-card__tag">${lesson.grade} · ${lesson.unit}</p>
@@ -73,6 +73,8 @@ function installTip() {
 }
 
 export function renderHome(root) {
+  // 다음에 할 탐험 하나만 강조한다: 목록 순서대로 별을 다 모으지 않은 첫 레슨
+  const next = LESSONS.find((lesson) => lessonStars(lesson.id) < lesson.stars);
   const page = document.createElement("div");
   page.className = "home";
   const tip = installTip();
@@ -106,7 +108,7 @@ export function renderHome(root) {
             .map(
               (group) => `
             ${group.title ? `<h3 class="category-title">${group.title}</h3>` : ""}
-            <div class="lesson-list">${group.lessons.map(renderCard).join("")}</div>`
+            <div class="lesson-list">${group.lessons.map((lesson) => renderCard(lesson, lesson === next)).join("")}</div>`
             )
             .join("")}
         </section>`;

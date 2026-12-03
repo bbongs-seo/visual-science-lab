@@ -2,17 +2,17 @@ import { moonPhaseName } from "../../../shared/astro.js";
 
 const describePhase = (deg) => {
   const name = moonPhaseName(deg);
-  if (name === "삭") return "삭 · 달이 해 쪽에";
-  if (name === "보름달") return "보름달 · 해 반대쪽에";
+  if (name === "삭") return "삭\n달이 해 쪽에";
+  if (name === "보름달") return "보름달\n해 반대쪽에";
   return name;
 };
 
 export default {
   stageLabel: "태양 빛을 받는 지구와 그 둘레를 도는 달 3D 화면. 끌어서 돌려 볼 수 있어요.",
   badge: "태양 · 지구 · 달의 그림자",
-  hint: "아래 막대로 달을 옮겨 해, 지구, 달을 한 줄로 세워 보세요!",
+  hint: "달을 손가락으로 끌거나 아래 막대로 옮겨 해, 지구, 달을 한 줄로 세워 보세요!",
   speedLabel: "달이 도는 속도",
-  slider: { label: "달의 위치", min: 0, max: 359, step: 1, value: 300, format: describePhase },
+  slider: { label: "달의 위치", min: 0, max: 359, step: 1, value: 300, format: describePhase, fixedValue: true },
 
   missions: [
     { id: "pick:moon", text: "달을 눌러서 어떻게 빛나는지 알아보기" },

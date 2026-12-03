@@ -2,16 +2,19 @@
    레슨은 content(글·미션·퀴즈)와 createScene(3D 장면)만 만들면 되고,
    무대·컨트롤·음성·미션·퀴즈·정리는 여기서 한 번에 처리한다.
 
-   createScene({ canvas, overlay, complete, signal }) 이 돌려줄 것:
+   createScene({ canvas, overlay, complete, signal, pick, pause }) 이 돌려줄 것:
      { scene, camera, controls, pickTargets, resize(w, h), update(dt, state) }
    - pickTargets 의 mesh.userData.body = { id, title, text } 를 누르면 설명 카드가 뜨고
      "pick:<id>" 미션이 있으면 성공 처리된다. 화면 밖 천체 버튼처럼 장면이 직접 pick(body) 를 불러도 같다.
    - complete(missionId) 로 미션 성공을 알린다.
+   - pause() 는 장면을 멈춘다. 아이가 장면 속 물체를 직접 끌어 옮길 때 막대를 움직일 때처럼 쓴다.
 
    content.slider = { label, min, max, step, value, format(v) } 를 주면 값 조절 막대가 생긴다.
    - 아이가 막대를 움직이면 state.slider 에 값이 들어가고 장면이 멈춘다(state.paused).
    - 장면은 멈춰 있을 때 state.slider 를 따르고, 움직이는 동안에는 지금 값을 state.slider 에 써서 막대가 따라오게 한다.
    - slider.pause = false 면 막대를 움직여도 멈추지 않는다 (장면은 늘 state.slider 를 읽기만 한다).
+   - slider.fixedValue = true 면 글자 칸 너비를 고정해 글자 수가 바뀌어도 막대 길이가 그대로다.
+     칸에 다 들어가지 않는 긴 글자만 작게 줄인다. format 이 "\n" 을 넣으면 두 줄로 보인다.
    content.speedLabel 이 없으면 속도 버튼을 그리지 않고, content.loading 으로 불러오는 중 문구를 바꾼다. */
 
 import * as THREE from "three";
@@ -43,7 +46,7 @@ function template(entry, content, progress) {
     <section class="stage" aria-label="${content.stageLabel}">
       <div class="stage__overlay"></div>
       <p class="stage__badge">${content.badge}</p>
-      <button class="stage__reset" type="button" data-act="reset-view" hidden>🎯 처음 화면</button>
+      <button class="stage__reset" type="button" data-act="reset-view" hidden>📷 카메라 초기화</button>
       <p class="caption" aria-live="polite" hidden></p>
       <div class="body-info" hidden>
         <h2 class="body-info__title"></h2>
@@ -59,12 +62,18 @@ function template(entry, content, progress) {
       <button class="btn btn--primary" type="button" data-act="pause" aria-pressed="false">⏸ 잠깐 멈추기</button>
       ${
         content.speedLabel
-          ? `<div class="speed" role="group" aria-label="${content.speedLabel}">
-        <span class="speed__label">${content.speedLabel}</span>
-        ${SPEEDS.map(
-          (s) =>
-            `<button type="button" class="speed__btn" data-speed="${s.value}" aria-pressed="${s.value === 1}">${s.label}</button>`
-        ).join("")}
+          ? `<div class="speed">
+        <button type="button" class="speed__toggle" aria-expanded="false">
+          <span class="speed__label">${content.speedLabel}</span>
+          <b class="speed__current">${SPEEDS.find((s) => s.value === 1).label}</b>
+          <span aria-hidden="true">▾</span>
+        </button>
+        <div class="speed__options" role="group" aria-label="${content.speedLabel}" hidden>
+          ${SPEEDS.map(
+            (s) =>
+              `<button type="button" class="speed__btn" data-speed="${s.value}" aria-pressed="${s.value === 1}">${s.label}</button>`
+          ).join("")}
+        </div>
       </div>`
           : ""
       }
@@ -74,7 +83,7 @@ function template(entry, content, progress) {
           ? `<label class="slider">
         <span class="slider__label">${content.slider.label}</span>
         <input class="slider__input" type="range" min="${content.slider.min}" max="${content.slider.max}" step="${content.slider.step}" value="${content.slider.value}" />
-        <output class="slider__value"></output>
+        <output class="slider__value${content.slider.fixedValue ? " slider__value--fixed" : ""}"></output>
       </label>`
           : ""
       }
@@ -166,6 +175,13 @@ function setupPicking({ canvas, camera, targets, info, onPick, signal }) {
   return show;
 }
 
+/** 글자가 칸보다 넓으면 칸에 들어갈 만큼만 글자 크기를 줄인다 (한 줄로 두는 글자에 쓴다) */
+function shrinkToFit(el) {
+  el.style.fontSize = "";
+  const fit = el.clientWidth / el.scrollWidth;
+  if (fit < 1) el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * fit}px`;
+}
+
 export function createSceneLesson({ content, createScene }) {
   return {
     content,
@@ -188,6 +204,15 @@ export function createSceneLesson({ content, createScene }) {
       root.append(page);
       const $ = (selector) => page.querySelector(selector);
       const stage = $(".stage");
+
+      // 제목은 한 줄로: 좁은 화면에서 넘치면 글자를 줄인다. 글꼴이 늦게 오면 너비가 바뀌어 다시 잰다
+      const title = $(".lesson-bar__title h1");
+      const fitTitle = () => shrinkToFit(title);
+      fitTitle();
+      window.addEventListener("resize", fitTitle, { signal });
+      document.fonts?.ready.then(() => {
+        if (!signal.aborted) fitTitle();
+      });
 
       /* ---- 별 · 미션 ---- */
       const refreshStars = () => {
@@ -225,7 +250,8 @@ export function createSceneLesson({ content, createScene }) {
         if (text === sliderText) return;
         sliderText = text;
         sliderValue.textContent = text;
-        sliderInput.setAttribute("aria-valuetext", text);
+        sliderInput.setAttribute("aria-valuetext", text.replace(/\n/g, " "));
+        if (content.slider.fixedValue) shrinkToFit(sliderValue);
       }
       let view = null;
       let renderer = null;
@@ -242,7 +268,14 @@ export function createSceneLesson({ content, createScene }) {
         const canvas = renderer.domElement;
         stage.prepend(canvas);
         let showBody = null;
-        view = createScene({ canvas, overlay: $(".stage__overlay"), complete, signal, pick: (body) => showBody(body) });
+        view = createScene({
+          canvas,
+          overlay: $(".stage__overlay"),
+          complete,
+          signal,
+          pick: (body) => showBody(body),
+          pause: () => setPaused(true), // 아래에서 정의된다: 아이가 누른 뒤에야 불린다
+        });
 
         showBody = setupPicking({
           canvas,
@@ -278,7 +311,6 @@ export function createSceneLesson({ content, createScene }) {
 
         // 처음 화면으로: 손을 뗀 뒤 남은 관성(damping)까지 비운 다음 레슨이 처음 잡는 화면을 다시 잡는다
         const resetButton = $('[data-act="reset-view"]');
-        resetButton.hidden = false;
         resetButton.addEventListener(
           "click",
           () => {
@@ -288,9 +320,24 @@ export function createSceneLesson({ content, createScene }) {
             controls.update();
             controls.enableDamping = damping;
             view.resize(stage.clientWidth, stage.clientHeight);
+            resetButton.hidden = true;
           },
           { signal }
         );
+        // 버튼은 아이가 화면을 직접 돌리거나 확대·옮겼을 때만 보인다 (달 끌기·장면이 스스로 따라가는 움직임은 빼고)
+        let pressedAt = null;
+        canvas.addEventListener("pointerdown", (event) => (pressedAt = { x: event.clientX, y: event.clientY }), { signal });
+        canvas.addEventListener(
+          "pointermove",
+          (event) => {
+            if (!pressedAt || !view.controls.enabled) return;
+            if (Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y) > 8) resetButton.hidden = false;
+          },
+          { signal }
+        );
+        canvas.addEventListener("pointerup", () => (pressedAt = null), { signal });
+        canvas.addEventListener("pointercancel", () => (pressedAt = null), { signal });
+        canvas.addEventListener("wheel", () => (resetButton.hidden = false), { passive: true, signal });
 
         texturesReady().then(() => {
           if (!signal.aborted) stage.classList.add("is-ready");
@@ -317,6 +364,16 @@ export function createSceneLesson({ content, createScene }) {
         { signal }
       );
 
+      // 속도는 자주 바꾸지 않으므로 접어 두고, 누르면 세 가지를 펼친다. 고르면 다시 접힌다
+      const speedToggle = $(".speed__toggle");
+      const speedOptions = $(".speed__options");
+      const showSpeedOptions = (open) => {
+        speedToggle.hidden = open;
+        speedToggle.setAttribute("aria-expanded", String(open));
+        speedOptions.hidden = !open;
+        (open ? speedOptions.querySelector('[aria-pressed="true"]') : speedToggle).focus();
+      };
+      speedToggle?.addEventListener("click", () => showSpeedOptions(true), { signal });
       page.querySelectorAll("[data-speed]").forEach((button) => {
         button.addEventListener(
           "click",
@@ -325,6 +382,8 @@ export function createSceneLesson({ content, createScene }) {
             page
               .querySelectorAll("[data-speed]")
               .forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+            $(".speed__current").textContent = button.textContent;
+            showSpeedOptions(false);
           },
           { signal }
         );

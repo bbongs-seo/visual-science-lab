@@ -197,7 +197,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
   stage.addEventListener(
     "pointerdown",
     (event) => {
-      if (event.target !== canvas) return;
+      if (event.target !== canvas || !event.isPrimary) return; // 두 손가락 확대·옮기기 중 닿은 손가락은 달을 잡지 않는다
       toPointer(event);
       if (!raycaster.intersectObject(moonTouch, false).length) return;
       controls.enabled = false;

@@ -22,6 +22,8 @@ const ORBIT = SCALE.moonDistance;
 const EARTH_RADIUS = SCALE.earthRadius;
 const MOON_RADIUS = SCALE.moonRadius;
 const START_PHASE = 300; // 그믐달에서 출발: 조금 기다리면 일식이 온다
+const SNAP = 3; // 끌어서 한 줄 근처(도)에 오면 딱 붙인다: 개기일식은 1도 남짓이라 손가락으로는 맞추기 어렵다
+const DRAG_START_PX = 8; // 이만큼 움직여야 끌기로 본다. 그보다 적으면 달을 누른 것(설명 카드)
 const SIZES = { orbit: ORBIT, earthRadius: EARTH_RADIUS, moonRadius: MOON_RADIUS };
 
 const SKY_SVG = `
@@ -102,7 +104,7 @@ function fadeCones(cones, show, dt) {
   }
 }
 
-export function createScene({ canvas, overlay, complete }) {
+export function createScene({ canvas, overlay, complete, signal, pause }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   const controls = createOrbitControls(camera, canvas, { minDistance: 5, maxDistance: 40 });
@@ -179,6 +181,72 @@ export function createScene({ canvas, overlay, complete }) {
   scene.add(moon);
   const moonTouch = addTouchTarget(moon, 0.7);
 
+  /* 달 끌기: OrbitControls 보다 먼저 받으려고 무대에서 capture 단계로 듣는다 (밀물과 썰물 레슨과 같은 방식) */
+  const stage = canvas.parentElement;
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const orbitPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -earthPosition.y);
+  const hit = new THREE.Vector3();
+  let drag = null; // { id, x, y, grip, phase, moved }
+
+  const toPointer = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(pointer, camera);
+  };
+  /** 손가락이 궤도 면에서 가리키는 달 위치(도). 면을 못 맞히면 null */
+  const fingerPhase = () => {
+    if (!raycaster.ray.intersectPlane(orbitPlane, hit)) return null;
+    return THREE.MathUtils.radToDeg(Math.atan2(hit.z - earthPosition.z, earthPosition.x - hit.x));
+  };
+
+  stage.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.target !== canvas || !event.isPrimary) return; // 두 손가락 확대·옮기기 중 닿은 손가락은 달을 잡지 않는다
+      toPointer(event);
+      if (!raycaster.intersectObject(moonTouch, false).length) return;
+      controls.enabled = false;
+      canvas.setPointerCapture(event.pointerId);
+      // 달 가장자리를 잡아도 달이 손가락 쪽으로 튀지 않게, 잡은 곳과 달 사이 각도 차이를 기억한다
+      const grip = wrap((fingerPhase() ?? phase) - phase);
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, grip, phase: null, moved: false };
+      stage.classList.add("is-dragging");
+    },
+    { capture: true, signal }
+  );
+
+  canvas.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (!drag.moved) {
+        if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_START_PX) return;
+        drag.moved = true;
+        pause(); // 놓은 자리에 그대로 있어야 식을 붙잡아 두고 볼 수 있다
+      }
+      toPointer(event);
+      const finger = fingerPhase();
+      if (finger === null) return;
+      const deg = (finger - drag.grip + 720) % 360;
+      const line = [0, 180, 360].find((target) => Math.abs(deg - target) < SNAP);
+      drag.phase = line === undefined ? deg : line % 360;
+    },
+    { signal }
+  );
+
+  const endDrag = (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    drag = null;
+    controls.enabled = true;
+    stage.classList.remove("is-dragging");
+  };
+  canvas.addEventListener("pointerup", endDrag, { signal });
+  canvas.addEventListener("pointercancel", endDrag, { signal });
+
   /* ---- 그림자 원뿔: 실제 크기로는 지구에 떨어진 달 그림자가 점만 해서 공간에 뻗은 그림자를 함께 그린다 ---- */
   const moonReach = ORBIT; // 지구 중심까지 (지구 안쪽은 가려진다)
   const earthReach = ORBIT + EARTH_RADIUS * 0.5; // 달 궤도를 조금 지나서까지
@@ -244,7 +312,10 @@ export function createScene({ canvas, overlay, complete }) {
 
     update(dt, state) {
       const before = phase;
-      if (state.paused) {
+      if (drag?.phase != null) {
+        phase = drag.phase;
+        state.slider = phase; // 막대도 따라오게
+      } else if (state.paused) {
         phase = state.slider ?? phase;
       } else {
         phase = (phase + dt * MOON_ORBIT_SPEED * state.speed) % 360;
@@ -262,7 +333,8 @@ export function createScene({ canvas, overlay, complete }) {
       moonCones.forEach((cone) => cone.position.copy(moon.position));
 
       // 좁은 화면: 궤도 전체 대신 지구와 달 사이를 따라가며 크게 보여 준다. 카메라도 같이 옮겨 돌려 본 각도는 지킨다
-      if (narrow) {
+      // 달을 끄는 동안에는 따라가지 않는다: 화면이 움직이면 달이 손가락 밑에서 미끄러진다
+      if (narrow && !drag) {
         follow.copy(earthPosition).lerp(moon.position, 0.5).sub(followBase);
         follow.y = 0;
         follow.multiplyScalar(dt === 0 ? 1 : Math.min(1, dt * 4));

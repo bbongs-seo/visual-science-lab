@@ -171,10 +171,18 @@
 }
 
 .lesson-card__go {
-  color: var(--sun);
+  color: var(--ink-soft);
   font-family: var(--font-display);
   font-size: 17px;
   white-space: nowrap;
+}
+
+/* 다음에 할 탐험 하나만 노란 버튼처럼 보인다 */
+.lesson-card.is-next .lesson-card__go {
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: #2b1700;
+  background: linear-gradient(135deg, #ffe066 0%, var(--sun) 45%, var(--sun-deep) 100%);
 }
 
 .stars {
