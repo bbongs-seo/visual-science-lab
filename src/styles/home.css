@@ -445,6 +445,9 @@
 
 /* 새 레슨 카드 그림은 SVG 하나를 카드 크기에 맞춰 깐다 */
 .cover--phases svg,
+.cover--blackhole svg,
+.cover--address svg,
+.cover--rocket svg,
 .cover--jump svg,
 .cover--orbit svg,
 .cover--light svg,
@@ -462,6 +465,64 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* 블랙홀: 둘레 고리가 천천히 숨 쉰다 */
+.cover--blackhole {
+  background: radial-gradient(120% 120% at 50% 70%, #10183f 0%, #02030a 70%);
+}
+
+.cover__disk {
+  animation: cover-disk 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-disk {
+  to {
+    stroke-opacity: 0.4;
+  }
+}
+
+/* 우주 주소: 가운데 지구를 노란 고리가 짚는다 */
+.cover--address {
+  background: radial-gradient(120% 120% at 50% 50%, #142057 0%, #050817 75%);
+}
+
+.cover--address text {
+  fill: #ffe08a;
+  font-size: 13px;
+  font-family: var(--font-display);
+}
+
+.cover__here {
+  transform-origin: 180px 95px;
+  animation: cover-here 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-here {
+  to {
+    transform: scale(1.4);
+    opacity: 0.4;
+  }
+}
+
+/* 로켓: 하늘색에서 우주색으로, 로켓이 들썩인다 */
+.cover--rocket {
+  background: linear-gradient(180deg, #050817 0%, #1a2766 45%, #7ab8ee 100%);
+}
+
+.cover__rocket {
+  animation: cover-rocket 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rocket {
+  to {
+    transform: translateY(-8px);
+  }
+}
+
+.cover__fire {
+  transform-origin: 180px 122px;
+  animation: cover-flame 0.25s ease-in-out infinite alternate;
 }
 
 /* 우주 점프: 우주인이 천천히 오르내린다 */

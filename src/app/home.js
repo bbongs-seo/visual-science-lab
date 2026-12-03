@@ -201,7 +201,53 @@ const lightCover = () => `
     </svg>
   </div>`;
 
+/** 블랙홀: 꺼진 격자 한가운데 검은 구멍과 빛나는 고리 */
+function blackholeCover() {
+  const lines = [];
+  for (let i = -6; i <= 6; i += 1) {
+    const y = 95 + i * 14;
+    lines.push(`<path d="M 0 ${y} Q 180 ${y + (60 - Math.abs(i) * 9)} 360 ${y}" fill="none" stroke="#5ad6ff" stroke-opacity="0.35"/>`);
+  }
+  return `
+    <div class="cover cover--blackhole" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        ${lines.join("")}
+        <ellipse class="cover__disk" cx="180" cy="128" rx="64" ry="18" fill="none" stroke="#ffa040" stroke-width="8" stroke-opacity="0.8"/>
+        <circle cx="180" cy="124" r="26" fill="#000"/>
+        <circle cx="180" cy="124" r="28" fill="none" stroke="#ffe0a0" stroke-width="2"/>
+      </svg>
+    </div>`;
+}
+
+/** 우주 주소: 지구 → 태양계 → 은하가 겹겹이 */
+const addressCover = () => `
+  <div class="cover cover--address" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      ${[90, 64, 40, 20].map((r, i) => `<circle cx="180" cy="95" r="${r}" fill="none" stroke="#bcd4ff" stroke-opacity="${0.15 + i * 0.12}" stroke-dasharray="4 5"/>`).join("")}
+      <circle cx="180" cy="95" r="9" fill="#4f8fe0"/>
+      <circle class="cover__here" cx="180" cy="95" r="14" fill="none" stroke="#ffd34d" stroke-width="2"/>
+      <text x="180" y="125" text-anchor="middle">우리 집은 여기!</text>
+    </svg>
+  </div>`;
+
+/** 로켓: 불꽃을 내뿜으며 솟아오르는 로켓 */
+const rocketCover = () => `
+  <div class="cover cover--rocket" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <g class="cover__rocket">
+        <path d="M 180 30 Q 194 46 194 70 L 194 120 L 166 120 L 166 70 Q 166 46 180 30 Z" fill="#f4f6fb"/>
+        <path d="M 180 30 Q 194 46 194 60 L 166 60 Q 166 46 180 30 Z" fill="#ff5470"/>
+        <circle cx="180" cy="80" r="6" fill="#3a5ad8"/>
+        <path d="M 166 105 L 152 124 L 166 120 Z M 194 105 L 208 124 L 194 120 Z" fill="#ff5470"/>
+        <path class="cover__fire" d="M 168 122 Q 180 170 192 122 Z" fill="#ffb040"/>
+      </g>
+    </svg>
+  </div>`;
+
 function renderCover(cover) {
+  if (cover.kind === "blackhole") return blackholeCover();
+  if (cover.kind === "address") return addressCover();
+  if (cover.kind === "rocket") return rocketCover();
   if (cover.kind === "jump") return jumpCover();
   if (cover.kind === "orbit") return orbitCover();
   if (cover.kind === "light") return lightCover();
