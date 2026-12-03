@@ -73,8 +73,7 @@ export function createScene({ canvas, overlay, complete }) {
     const earth = createEarth(3, toCamera);
     const korea = latLonToVector3(KOREA.lat, KOREA.lon, 1).normalize();
     earth.mesh.quaternion.setFromUnitVectors(korea, toCamera);
-    const pin = createPin(latLonToVector3(KOREA.lat, KOREA.lon, 3), { height: 0.35 });
-    earth.mesh.add(pin);
+    earth.mesh.add(createPin(latLonToVector3(KOREA.lat, KOREA.lon, 3), { height: 0.35 }).pin);
     const home = touch(0.6, { id: "home", title: "🏠 우리 집, 대한민국", text: "우리 우주 주소의 첫 줄이에요. 대한민국은 지구의 북반구, 아시아 대륙 동쪽 끝에 있어요." });
     home.position.copy(latLonToVector3(KOREA.lat, KOREA.lon, 3.1));
     earth.mesh.add(home);

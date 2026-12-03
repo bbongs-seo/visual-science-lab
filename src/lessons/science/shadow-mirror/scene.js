@@ -4,7 +4,6 @@ import {
   applyResponsiveFraming,
   createLabel,
   createOrbitControls,
-  getRenderer,
   isZoomedOut,
 } from "../../../shared/three/stage.js";
 import { shadowScale } from "../../../shared/optics.js";
@@ -91,10 +90,6 @@ function createFlashlight() {
 }
 
 export function createScene({ canvas, overlay, complete, signal }) {
-  const renderer = getRenderer();
-  renderer.shadowMap.enabled = true;
-  signal.addEventListener("abort", () => (renderer.shadowMap.enabled = false));
-
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x121729);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);

@@ -1,5 +1,7 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { applyResponsiveFraming, createOrbitControls } from "../../../shared/three/stage.js";
+import { createSkyDome, fbm, paintTexture, seededRandom, tileNoise, useStudioLight } from "../../../shared/three/look.js";
 import { evaporationRate, waterState } from "../../../shared/matter.js";
 
 const SIDE = 5; // 얼음일 때 한 변 알갱이 수
@@ -16,7 +18,7 @@ const SWEEP = (Math.PI * 2) / 40; // 스스로 온도를 바꿀 때 40초에 한
 const SOLID = 0;
 const LIQUID = 1;
 const GAS = 2;
-const COLORS = [new THREE.Color(0xd6f1ff), new THREE.Color(0x3fb2ff), new THREE.Color(0xf2fbff)];
+const COLORS = [new THREE.Color(0x9fd8ff), new THREE.Color(0x3fb2ff), new THREE.Color(0xf2fbff)];
 
 const GAUGE_SVG = `
   <svg class="gauge" viewBox="0 0 200 70" role="img" aria-label="온도계">
@@ -31,6 +33,39 @@ const GAUGE_SVG = `
     <text x="100" y="60" text-anchor="middle" font-size="10" fill="#7cc8ff">물</text>
     <text x="170" y="60" text-anchor="middle" font-size="10" fill="#ffe2c4">수증기</text>
   </svg>`;
+
+const BENCH_Y = -0.65; // 실험대 윗면 (가열판이 그 위에 놓인다)
+
+/** 짙은 회색 돌 실험대: 구름 같은 얼룩에 잔 알갱이가 박혀 있다 */
+const slateTexture = () => {
+  const noise = tileNoise(41, 16);
+  const random = seededRandom(43);
+  return paintTexture("water-slate", {
+    size: 256,
+    repeat: 3,
+    pixel(u, v) {
+      const cloud = fbm(noise, u * 16, v * 16, 5);
+      const grain = random();
+      const k = 28 + cloud * 26 + (grain > 0.985 ? 40 : grain * 8);
+      return [k * 0.92, k * 0.97, k * 1.08];
+    },
+  });
+};
+
+/** 가운데가 진하고 가장자리로 갈수록 사라지는 둥근 그림자(바닥에 붙어 있는 느낌) */
+const blobTexture = () =>
+  paintTexture("water-blob", {
+    size: 128,
+    color: false,
+    paint(ctx, size) {
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0, "rgba(0,0,0,0.8)");
+      g.addColorStop(0.6, "rgba(0,0,0,0.4)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+    },
+  });
 
 const toGauge = (t) => 16 + ((THREE.MathUtils.clamp(t, -30, 130) + 30) / 160) * 168;
 
@@ -48,17 +83,57 @@ export function createScene({ canvas, overlay, complete }) {
     narrowTargetY: 2.9,
   };
 
-  scene.add(new THREE.HemisphereLight(0xdce9ff, 0x1a1530, 1.1));
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.position.set(4, 8, 6);
-  scene.add(key);
+  useStudioLight(scene, 0.5);
+  scene.add(createSkyDome({ top: 0x070c24, horizon: 0x26315e, bottom: 0x121a3a, exponent: 0.8 }));
+  scene.fog = new THREE.Fog(0x0e1430, 12, 30); // 먼 실험대는 어둠 속으로 스며들어 가장자리가 보이지 않는다
+  scene.add(new THREE.HemisphereLight(0xdce9ff, 0x1a1530, 0.45));
+  // 위에서 내리비추는 조명: 그릇 둘레만 동그랗게 밝아 물 알갱이에 눈이 간다
+  const key = new THREE.SpotLight(0xffffff, 3, 0, 0.45, 0.8, 0);
+  key.position.set(5, 13, 6);
+  key.target.position.set(0, 0, 0);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { near: 8, far: 28 });
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.02;
+  key.shadow.radius = 4;
+  const rim = new THREE.DirectionalLight(0xa8c4ff, 1.2); // 뒤에서 비추는 빛: 유리 모서리와 알갱이 가장자리가 반짝인다
+  rim.position.set(-4, 5, -8);
+  scene.add(key, key.target, rim);
+
+  const bench = new THREE.Mesh(
+    new RoundedBoxGeometry(32, 0.5, 30, 3, 0.12),
+    new THREE.MeshStandardMaterial({ map: slateTexture(), roughness: 0.42, metalness: 0.05 })
+  );
+  bench.position.set(0, BENCH_Y - 0.25, -7);
+  bench.receiveShadow = true;
+  const blob = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 6.4),
+    new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false })
+  );
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = BENCH_Y + 0.003;
+  scene.add(bench, blob);
 
   /* ---- 뚜껑 덮은 유리 그릇과 그 아래 가열판 ---- */
   const glassBox = new THREE.BoxGeometry(HALF * 2 + 0.1, TOP + 0.1, HALF * 2 + 0.1);
   glassBox.translate(0, (TOP + 0.1) / 2 - 0.05, 0);
+  // 진짜 유리처럼 뒤가 비쳐 보이고 모서리에 방의 빛이 반사된다. 비치는 유리(transmission)는 이 하나만 쓴다
   const glass = new THREE.Mesh(
     glassBox,
-    new THREE.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide })
+    new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transmission: 1,
+      thickness: 0.08,
+      ior: 1.5,
+      roughness: 0.03,
+      attenuationColor: new THREE.Color(0xd8f4ff),
+      attenuationDistance: 3,
+      specularIntensity: 1,
+      envMapIntensity: 1.4,
+      side: THREE.DoubleSide,
+      depthWrite: false, // 안쪽 물·얼음(반투명)이 유리 뒤에 가려지지 않게
+    })
   );
   glass.renderOrder = 5;
   glass.userData.body = {
@@ -68,46 +143,76 @@ export function createScene({ canvas, overlay, complete }) {
   };
   const edges = new THREE.LineSegments(
     new THREE.EdgesGeometry(glassBox),
-    new THREE.LineBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.55 })
+    new THREE.LineBasicMaterial({ color: 0xe4f6ff, transparent: true, opacity: 0.45 })
   );
+  // 뚜껑: 두꺼운 반투명 유리판에 금속 손잡이
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xe8ecf2, metalness: 1, roughness: 0.2 });
   const lid = new THREE.Mesh(
-    new THREE.BoxGeometry(HALF * 2 + 0.3, 0.12, HALF * 2 + 0.3),
-    new THREE.MeshStandardMaterial({ color: 0x8fa3c8, roughness: 0.5, transparent: true, opacity: 0.55 })
+    new RoundedBoxGeometry(HALF * 2 + 0.3, 0.12, HALF * 2 + 0.3, 2, 0.04),
+    new THREE.MeshPhysicalMaterial({ color: 0xcfe6f7, roughness: 0.08, transparent: true, opacity: 0.4, clearcoat: 1, depthWrite: false })
   );
   lid.position.y = TOP + 0.11;
-  scene.add(glass, edges, lid);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.16, 32), chrome);
+  knob.position.y = TOP + 0.25;
+  knob.castShadow = true;
+  scene.add(glass, edges, lid, knob);
 
-  const plateMaterial = new THREE.MeshStandardMaterial({ color: 0x2a2f45, roughness: 0.6, emissive: 0x000000 });
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 0.8, 0.3, HALF * 2 + 0.8), plateMaterial);
-  plate.position.y = -0.2;
+  // 가열판: 은색 금속 몸통 위에 검은 유리 상판, 그 속에 달아오르는 전열선
+  const PLATE_W = HALF * 2 + 0.8;
+  const body = new THREE.Mesh(
+    new RoundedBoxGeometry(PLATE_W, -0.08 - BENCH_Y, PLATE_W, 3, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0xc9ced8, metalness: 0.9, roughness: 0.32 })
+  );
+  body.position.y = (BENCH_Y - 0.08) / 2;
+  body.castShadow = body.receiveShadow = true;
+  const plateMaterial = new THREE.MeshPhysicalMaterial({ color: 0x15171f, roughness: 0.15, clearcoat: 1, emissive: 0x000000 });
+  const plate = new THREE.Mesh(new RoundedBoxGeometry(PLATE_W - 0.2, 0.08, PLATE_W - 0.2, 2, 0.03), plateMaterial);
+  plate.position.y = -0.1;
+  plate.receiveShadow = true;
   plate.userData.body = {
     id: "plate",
     title: "🔥 데우고 식히는 판",
     text: "온도를 올리면 빨갛게 달아올라 물을 데우고, 온도를 내리면 파랗게 차가워져 물을 식혀요.",
   };
-  scene.add(plate);
+  const coilPoints = [];
+  for (let a = 0; a <= Math.PI * 2 * 3.5; a += 0.12) {
+    const r = 0.35 + (a / (Math.PI * 2)) * 0.38;
+    coilPoints.push(new THREE.Vector3(Math.cos(a) * r, -0.06, Math.sin(a) * r));
+  }
+  const coilMaterial = new THREE.MeshStandardMaterial({ color: 0x30323a, roughness: 0.5, emissive: 0x000000 });
+  const coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coilPoints), 220, 0.045, 8), coilMaterial);
+  // 앞면 조절 손잡이와 불빛(뜨거우면 빨강, 차가우면 파랑)
+  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 32), chrome);
+  dial.rotation.x = Math.PI / 2;
+  dial.position.set(-1.2, (BENCH_Y - 0.08) / 2, PLATE_W / 2 + 0.05);
+  const ledMaterial = new THREE.MeshBasicMaterial({ color: 0x333333 });
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), ledMaterial);
+  led.position.set(1.3, (BENCH_Y - 0.08) / 2, PLATE_W / 2 + 0.01);
+  scene.add(body, plate, coil, dial, led);
 
   /* ---- 얼음 덩어리와 물 (알갱이가 얼마나 그 상태에 있는지에 따라 진해진다) ---- */
   const block = SIDE * SPACING;
   const ice = new THREE.Mesh(
-    new THREE.BoxGeometry(block, block, block),
-    new THREE.MeshStandardMaterial({ color: 0xe6f7ff, transparent: true, opacity: 0, depthWrite: false, roughness: 0.2 })
+    new RoundedBoxGeometry(block, block, block, 3, 0.06),
+    new THREE.MeshPhysicalMaterial({ color: 0xe6f7ff, transparent: true, opacity: 0, depthWrite: false, roughness: 0.25, clearcoat: 1 })
   );
   ice.position.y = FLOOR - R + block / 2;
   const water = new THREE.Mesh(
     new THREE.BoxGeometry(HALF * 2, 1, HALF * 2),
-    new THREE.MeshStandardMaterial({ color: 0x2f8fff, transparent: true, opacity: 0, depthWrite: false, roughness: 0.15 })
+    new THREE.MeshStandardMaterial({ color: 0x2f8fff, transparent: true, opacity: 0, depthWrite: false, roughness: 0.35 })
   );
   water.geometry.translate(0, 0.5, 0);
   ice.renderOrder = water.renderOrder = 4;
   scene.add(ice, water);
 
   /* ---- 물 알갱이 ---- */
+  // 반들반들한 알갱이: 겉칠(clearcoat)에 방의 빛이 맺혀 구슬처럼 보인다
   const particles = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(R, 16, 12),
-    new THREE.MeshStandardMaterial({ roughness: 0.3 }),
+    new THREE.SphereGeometry(R, 24, 16),
+    new THREE.MeshPhysicalMaterial({ roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 }),
     COUNT
   );
+  particles.castShadow = true;
   particles.userData.body = {
     id: "particle",
     title: "💧 물 알갱이 (아주 크게 확대)",
@@ -217,7 +322,7 @@ export function createScene({ canvas, overlay, complete }) {
     particles.instanceColor.needsUpdate = true;
 
     ice.material.opacity += ((solids / COUNT) * 0.3 - ice.material.opacity) * Math.min(1, dt * 4);
-    water.material.opacity += ((liquids / COUNT > 0.05 ? 0.28 : 0) - water.material.opacity) * Math.min(1, dt * 4);
+    water.material.opacity += ((liquids / COUNT > 0.05 ? 0.34 : 0) - water.material.opacity) * Math.min(1, dt * 4);
     water.scale.y = level - FLOOR + R;
     water.position.y = FLOOR - R;
     return { solids, liquids };
@@ -264,7 +369,9 @@ export function createScene({ canvas, overlay, complete }) {
       const hot = THREE.MathUtils.clamp((temperature - 20) / 100, 0, 1);
       const cold = THREE.MathUtils.clamp(-temperature / 30, 0, 1);
       heatColor.setRGB(0.9 * hot, 0.25 * hot + 0.3 * cold, 0.9 * cold);
-      plateMaterial.emissive.copy(heatColor);
+      plateMaterial.emissive.copy(heatColor).multiplyScalar(0.35);
+      coilMaterial.emissive.copy(heatColor).multiplyScalar(2.2);
+      ledMaterial.color.copy(heatColor).addScalar(0.15);
 
       const rounded = Math.round(temperature);
       const key = `${rounded}|${info.key}`;

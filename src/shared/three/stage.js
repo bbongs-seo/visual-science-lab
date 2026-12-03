@@ -15,6 +15,9 @@ export function getRenderer() {
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // 그림자는 켜 두기만 한다. 실제로 드리우는 건 castShadow 를 켠 빛·물체뿐이라 다른 레슨 비용은 그대로다
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.className = "stage__canvas";
   }
   return renderer;
