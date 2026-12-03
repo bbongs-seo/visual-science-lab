@@ -22,6 +22,17 @@ import {
   PLANETS,
   SEOUL_LAT,
   starAltAz,
+  WORLDS,
+  jumpHeight,
+  airTime,
+  scaleReading,
+  simulateLaunch,
+  ORBIT_SPEED,
+  ESCAPE_SPEED,
+  lightSeconds,
+  planeSeconds,
+  describeSeconds,
+  DESTINATIONS,
 } from "../src/shared/astro.js";
 
 const Y = { x: 0, y: 1, z: 0 };
@@ -227,5 +238,39 @@ describe("별자리", () => {
     const later = starAltAz(12, 60, 14);
     expect(now.az).toBeCloseTo(0, 5);
     expect(later.az).toBeGreaterThan(180); // 북쪽에서 서쪽 방향
+  });
+});
+
+describe("우주 호기심", () => {
+  it("중력이 작을수록 높이, 오래 뛴다: 지구 50cm → 달 약 3m", () => {
+    const g = Object.fromEntries(WORLDS.map((w) => [w.id, w.g]));
+    expect(jumpHeight(g.earth)).toBeCloseTo(0.5, 5);
+    expect(jumpHeight(g.moon)).toBeCloseTo(3.03, 1);
+    expect(jumpHeight(g.jupiter)).toBeLessThan(0.25);
+    expect(airTime(g.pluto)).toBeGreaterThan(airTime(g.earth) * 15);
+    expect(scaleReading(30, g.moon)).toBeCloseTo(5, 0);
+  });
+
+  it("대포알: 초속 7.9km 쯤이면 지구를 돌고, 11.2km 를 넘으면 탈출한다", () => {
+    expect(ORBIT_SPEED).toBeCloseTo(7.9, 1);
+    expect(ESCAPE_SPEED).toBeCloseTo(11.2, 1);
+    expect(simulateLaunch(5).outcome).toBe("fall");
+    expect(simulateLaunch(7.9).outcome).toBe("orbit");
+    expect(simulateLaunch(10).outcome).toBe("orbit");
+    expect(simulateLaunch(11.5).outcome).toBe("escape");
+    expect(simulateLaunch(7).landedAt).toBeGreaterThan(simulateLaunch(4).landedAt);
+  });
+
+  it("빛의 여행: 달 1.3초, 태양 8분 19초 / 비행기로 태양까지 약 19년", () => {
+    expect(describeSeconds(lightSeconds(384400))).toBe("1.3초");
+    expect(describeSeconds(lightSeconds(1.496e8))).toBe("8분 19초");
+    expect(describeSeconds(planeSeconds(1.496e8))).toBe("19년");
+    expect(describeSeconds(lightSeconds(2.4e19))).toBe("254만 년");
+    expect(describeSeconds(planeSeconds(2.37e19))).toBe("3조 년");
+  });
+
+  it("목적지는 가까운 차례이고, 가장 가까운 별까지 빛으로 약 4.2년", () => {
+    DESTINATIONS.slice(1).forEach((d, i) => expect(d.km).toBeGreaterThan(DESTINATIONS[i].km));
+    expect(describeSeconds(lightSeconds(DESTINATIONS.find((d) => d.id === "proxima").km))).toBe("4.2년");
   });
 });

@@ -165,7 +165,46 @@ const riverCover = () => `
     </svg>
   </div>`;
 
+/** 우주 점프: 달 위에서 높이 뛰어오른 우주인과 하늘의 지구 */
+const jumpCover = () => `
+  <div class="cover cover--jump" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <circle cx="300" cy="40" r="18" fill="#4f8fe0"/><path d="M 290 34 q 8 -6 16 2 q -4 10 -14 6 z" fill="#5f9a45"/>
+      <ellipse cx="180" cy="210" rx="260" ry="60" fill="#9a9a9a"/>
+      <g class="cover__jumper">
+        <rect x="168" y="70" width="24" height="34" rx="10" fill="#f4f6fb"/>
+        <circle cx="180" cy="62" r="13" fill="#f4f6fb"/><path d="M 172 60 a 9 9 0 0 1 16 0 z" fill="#f0b43a"/>
+      </g>
+      <ellipse cx="180" cy="162" rx="16" ry="4" fill="#000" opacity="0.25"/>
+    </svg>
+  </div>`;
+
+/** 뉴턴의 대포: 지구를 감싸는 대포알의 길 */
+const orbitCover = () => `
+  <div class="cover cover--orbit" aria-hidden="true">
+    <span class="cover__planet" style="--map:${texture("earth-day.webp")}"></span>
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <circle cx="180" cy="95" r="84" fill="none" stroke="#ffd34d" stroke-width="2" stroke-dasharray="6 6"/>
+      <path d="M 180 11 C 230 20 250 60 246 110" fill="none" stroke="#ff9a52" stroke-width="2"/>
+      <circle class="cover__ball" cx="180" cy="11" r="6" fill="#ffd34d"/>
+    </svg>
+  </div>`;
+
+/** 빛의 여행: 빛 알갱이가 꼬리를 끌며 별 사이를 지나간다 */
+const lightCover = () => `
+  <div class="cover cover--light" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <line x1="20" y1="110" x2="340" y2="80" stroke="#8fb0ff" stroke-opacity="0.4" stroke-dasharray="5 5"/>
+      <circle cx="40" cy="108" r="16" fill="#4f8fe0"/>
+      <circle cx="320" cy="82" r="11" fill="#ff7a4a"/>
+      <g class="cover__photon"><line x1="-60" y1="0" x2="0" y2="0" stroke="#ffe9a8" stroke-width="4" stroke-linecap="round" opacity="0.6"/><circle r="6" fill="#fffbe0"/></g>
+    </svg>
+  </div>`;
+
 function renderCover(cover) {
+  if (cover.kind === "jump") return jumpCover();
+  if (cover.kind === "orbit") return orbitCover();
+  if (cover.kind === "light") return lightCover();
   if (cover.kind === "breeze") return breezeCover();
   if (cover.kind === "stars") return starsCover();
   if (cover.kind === "heat") return heatCover();

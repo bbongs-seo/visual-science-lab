@@ -235,3 +235,97 @@ export function starAltAz(ra, dec, lst, lat = SEOUL_LAT) {
   const az = Math.atan2(-Math.cos(d) * Math.sin(h), Math.sin(d) * Math.cos(p) - Math.cos(d) * Math.sin(p) * Math.cos(h));
   return { alt: alt / DEG, az: ((az / DEG) % 360 + 360) % 360 };
 }
+
+/* ---------------------------------------------------------
+   우주 호기심: 다른 세계의 중력, 지구 둘레로 쏜 대포알, 빛의 여행 시간
+   --------------------------------------------------------- */
+
+/** 표면 중력(m/s²). 목성·토성은 단단한 땅이 없어 구름 꼭대기 값 */
+export const WORLDS = [
+  { id: "pluto", name: "명왕성", g: 0.62 },
+  { id: "moon", name: "달", g: 1.62 },
+  { id: "mars", name: "화성", g: 3.71 },
+  { id: "earth", name: "지구", g: 9.81 },
+  { id: "saturn", name: "토성", g: 10.44 },
+  { id: "jupiter", name: "목성", g: 24.79 },
+];
+export const EARTH_G = 9.81;
+export const JUMP_SPEED = Math.sqrt(2 * EARTH_G * 0.5); // 지구에서 50cm 뛰는 힘으로 뛴다
+
+/** 같은 힘으로 뛰었을 때 높이(m)와 공중에 있는 시간(초) */
+export const jumpHeight = (g) => JUMP_SPEED ** 2 / (2 * g);
+export const airTime = (g) => (2 * JUMP_SPEED) / g;
+/** 지구에서 kg 인 사람이 그 세계에서 저울에 오르면 보이는 값 */
+export const scaleReading = (kg, g) => (kg * g) / EARTH_G;
+
+export const EARTH_RADIUS_KM = 6371;
+export const EARTH_GM = 398600; // km³/s²
+export const ORBIT_SPEED = Math.sqrt(EARTH_GM / EARTH_RADIUS_KM); // 약 7.9 km/s
+export const ESCAPE_SPEED = Math.sqrt((2 * EARTH_GM) / EARTH_RADIUS_KM); // 약 11.2 km/s
+
+/**
+ * 땅 위에서 수평으로 speed(km/s) 로 쏜 대포알의 길 (공기는 없다고 본다).
+ * 반환: { outcome: "fall" | "orbit" | "escape", path: [[x, y], ...] (km), landedAt(km, 땅을 따라 잰 거리) }
+ */
+export function simulateLaunch(speed, { start = EARTH_RADIUS_KM + 30, dt = 5, maxTime = 40000 } = {}) {
+  let x = 0;
+  let y = start;
+  let vx = speed;
+  let vy = 0;
+  const path = [[x, y]];
+  let swept = 0;
+  let lastAngle = Math.atan2(x, y);
+  for (let t = 0; t < maxTime; t += dt) {
+    // 반 걸음씩 나눠 계산해(도약 적분) 한 바퀴 돌아도 궤도가 흐트러지지 않게
+    const a1 = -EARTH_GM / Math.hypot(x, y) ** 3;
+    vx += a1 * x * (dt / 2);
+    vy += a1 * y * (dt / 2);
+    x += vx * dt;
+    y += vy * dt;
+    const a2 = -EARTH_GM / Math.hypot(x, y) ** 3;
+    vx += a2 * x * (dt / 2);
+    vy += a2 * y * (dt / 2);
+    path.push([x, y]);
+    const r = Math.hypot(x, y);
+    const angle = Math.atan2(x, y);
+    swept += Math.abs(((angle - lastAngle + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+    lastAngle = angle;
+    if (r < EARTH_RADIUS_KM) return { outcome: "fall", path, landedAt: swept * EARTH_RADIUS_KM };
+    if (r > EARTH_RADIUS_KM * 8) return { outcome: "escape", path };
+    if (swept >= Math.PI * 2) return { outcome: "orbit", path };
+  }
+  return { outcome: "orbit", path };
+}
+
+export const LIGHT_KM_S = 299792.458;
+const PLANE_KM_H = 900;
+/** 빛과 비행기로 가는 데 걸리는 시간(초) */
+export const lightSeconds = (km) => km / LIGHT_KM_S;
+export const planeSeconds = (km) => (km / PLANE_KM_H) * 3600;
+
+/** 초 → 어린이가 읽기 쉬운 시간 ("1.3초", "8분 19초", "4시간 6분", "4.2년", "250만 년") */
+export function describeSeconds(s) {
+  const YEAR = 365.25 * 86400;
+  if (s < 60) return `${s < 10 ? s.toFixed(1) : Math.round(s)}초`;
+  if (s < 3600) return `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초`;
+  if (s < 86400) return `${Math.floor(s / 3600)}시간 ${Math.round((s % 3600) / 60)}분`;
+  if (s < YEAR) return `${Math.round(s / 86400)}일`;
+  const years = s / YEAR;
+  if (years < 10) return `${years.toFixed(1)}년`;
+  if (years < 10000) return `${Math.round(years).toLocaleString("ko-KR")}년`;
+  if (years < 1e8) return `${Math.round(years / 1e4).toLocaleString("ko-KR")}만 년`;
+  if (years < 1e12) return `${Math.round(years / 1e8).toLocaleString("ko-KR")}억 년`;
+  return `${Math.round(years / 1e12).toLocaleString("ko-KR")}조 년`;
+}
+
+/** 빛의 여행 목적지 (지구에서 거리 km. 행성은 지구와 가장 가까워질 때) */
+export const DESTINATIONS = [
+  { id: "moon", name: "달", km: 384400 },
+  { id: "mars", name: "화성", km: 5.46e7 },
+  { id: "sun", name: "태양", km: 1.496e8 },
+  { id: "jupiter", name: "목성", km: 5.88e8 },
+  { id: "neptune", name: "해왕성", km: 4.3e9 },
+  { id: "voyager", name: "보이저 1호", km: 2.5e10 },
+  { id: "proxima", name: "가장 가까운 별", km: 4.0e13 },
+  { id: "andromeda", name: "안드로메다 은하", km: 2.365e19 },
+];
