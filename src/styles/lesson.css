@@ -1055,3 +1055,28 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 정보판 안 버튼 (소리 레슨의 줄 튕기기): 무대 위 글씨 층은 손가락을 통과시키므로 버튼만 받게 한다 */
+.hud__actions {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.hud__btn {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1.5px solid rgba(255, 214, 102, 0.8);
+  border-radius: 999px;
+  background: rgba(70, 40, 4, 0.85);
+  color: #ffe9a8;
+  font-family: var(--font-display);
+  font-size: 15px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.hud__btn:active {
+  transform: scale(0.96);
+}

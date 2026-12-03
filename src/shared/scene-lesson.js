@@ -37,7 +37,7 @@ function template(entry, content, progress) {
     <header class="lesson-bar">
       <a class="back" href="#/" aria-label="탐험 목록으로 돌아가기"><span aria-hidden="true">←</span> 목록</a>
       <div class="lesson-bar__title">
-        <p class="lesson-bar__unit">${entry.unit}</p>
+        <p class="lesson-bar__unit">${entry.grade} · ${entry.unit}</p>
         <h1>${entry.title}</h1>
       </div>
       <p class="star-chip" aria-label="이 탐험에서 모은 별"><span aria-hidden="true">★</span> <b data-stars></b><span class="star-chip__max">/${content.missions.length + content.quiz.length}</span></p>

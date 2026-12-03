@@ -132,3 +132,10 @@ export function traceDroplet(b, n) {
   const out = refract(d2, scale(p3, -1), n);
   return { points: [p1, p2, p3], out };
 }
+
+/* ---------------------------------------------------------
+   그림자 크기: 빛은 곧게 나아가므로 닮은 삼각형으로 구한다
+   --------------------------------------------------------- */
+
+/** 점 같은 빛에서 물체까지 toObject, 스크린까지 toScreen 떨어져 있을 때 그림자가 물체보다 몇 배 큰지 */
+export const shadowScale = (toObject, toScreen) => toScreen / toObject;

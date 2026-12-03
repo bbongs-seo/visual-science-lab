@@ -171,3 +171,50 @@ export function eclipseAt(deg, { orbit, earthRadius, moonRadius }) {
   const kind = offset + moonRadius < umbra ? "total" : offset - moonRadius < umbra ? "partial" : null;
   return { type: "lunar", kind, offset, umbra };
 }
+
+/* ---------------------------------------------------------
+   달의 모양 변화: 음력 날짜 ↔ 달 위치각, 지구에서 본 달의 밝은 부분
+   --------------------------------------------------------- */
+
+export const LUNAR_MONTH = 29.5; // 삭에서 다음 삭까지(일)
+
+/** 음력 날짜(1일 = 삭) → 달 위치각(도, 0 = 태양 쪽) */
+export const lunarDayToPhase = (day) => (((day - 1) / LUNAR_MONTH) * 360) % 360;
+
+/** 달 위치각 → 음력 날짜(1~30) */
+export const phaseToLunarDay = (deg) => 1 + ((((deg % 360) + 360) % 360) / 360) * LUNAR_MONTH;
+
+/** 지구에서 보이는 달 얼굴 중 밝은 부분의 비율 (0 삭 ~ 1 보름) */
+export const moonLitFraction = (deg) => (1 - Math.cos(deg * DEG)) / 2;
+
+/**
+ * 지구(북반구)에서 본 달의 밝은 부분을 SVG 경로로. 차오르는 달(0~180도)은 오른쪽, 기우는 달은 왼쪽이 밝다.
+ * 밝은 쪽 반원을 위→아래로 그린 뒤, 밤낮 경계(타원 반쪽)를 따라 아래→위로 돌아온다.
+ */
+export function moonPhasePath(deg, cx, cy, r) {
+  const a = ((deg % 360) + 360) % 360;
+  const k = Math.cos(a * DEG); // 1 삭 ~ -1 보름
+  const waxing = a <= 180;
+  const edgeSweep = waxing ? 1 : 0;
+  // 초승·그믐(k > 0)은 경계가 밝은 쪽으로, 상현 지나 보름 쪽(k < 0)은 어두운 쪽으로 볼록하다
+  const termSweep = waxing === k > 0 ? 0 : 1;
+  const rx = (Math.abs(k) * r).toFixed(2);
+  const top = `${cx} ${cy - r}`;
+  const bottom = `${cx} ${cy + r}`;
+  return `M ${top} A ${r} ${r} 0 0 ${edgeSweep} ${bottom} A ${rx} ${r} 0 0 ${termSweep} ${top} Z`;
+}
+
+/* ---------------------------------------------------------
+   태양계: 지구를 1로 둔 행성 지름과 태양까지 거리(실제 비율, 5학년 교과서 표와 같은 값)
+   --------------------------------------------------------- */
+
+export const PLANETS = [
+  { id: "mercury", name: "수성", size: 0.4, distance: 0.4, year: 0.24, color: 0x9c9690 },
+  { id: "venus", name: "금성", size: 0.9, distance: 0.7, year: 0.62, color: 0xe8c27a },
+  { id: "earth", name: "지구", size: 1, distance: 1, year: 1, color: 0x4f8fe0 },
+  { id: "mars", name: "화성", size: 0.5, distance: 1.5, year: 1.88, color: 0xc8553a },
+  { id: "jupiter", name: "목성", size: 11.2, distance: 5.2, year: 11.9, color: 0xd9b48a },
+  { id: "saturn", name: "토성", size: 9.4, distance: 9.6, year: 29.5, color: 0xe6d29a },
+  { id: "uranus", name: "천왕성", size: 4.0, distance: 19.1, year: 84, color: 0x9fe0e8 },
+  { id: "neptune", name: "해왕성", size: 3.9, distance: 30.0, year: 165, color: 0x4a6fe0 },
+];

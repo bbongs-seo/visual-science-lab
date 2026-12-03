@@ -4,12 +4,16 @@ import {
   rainbowAngle,
   rainbowPeak,
   scatterOdds,
+  shadowScale,
   skyColors,
   sunColor,
   traceDroplet,
   waterIndex,
 } from "../src/shared/optics.js";
 import { createAirfoil } from "../src/shared/flow.js";
+import { evaporationRate, waterState } from "../src/shared/matter.js";
+import { strataAt, volcanoStage } from "../src/shared/earth.js";
+import { FULL_STRING_CM, NOTES, stringLength } from "../src/shared/sound.js";
 
 describe("하늘과 노을", () => {
   it("햇빛이 지나는 공기 길이: 한낮 1배, 지평선 약 38배", () => {
@@ -91,5 +95,61 @@ describe("날개 둘레 흐름", () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(3.8);
     expect(wing.inside(0, 0.15)).toBe(true);
     expect(wing.inside(0, 2)).toBe(false);
+  });
+});
+
+describe("그림자 크기", () => {
+  it("빛이 물체에 가까울수록 그림자가 커진다", () => {
+    expect(shadowScale(2, 6)).toBe(3);
+    expect(shadowScale(6, 10)).toBeLessThan(shadowScale(2, 6));
+    expect(shadowScale(100, 101)).toBeCloseTo(1, 1);
+  });
+});
+
+describe("물의 상태 변화", () => {
+  it.each([
+    [-10, "solid"],
+    [0, "liquid"],
+    [25, "liquid"],
+    [99, "liquid"],
+    [100, "gas"],
+  ])("%d°C → %s", (celsius, key) => {
+    expect(waterState(celsius).key).toBe(key);
+  });
+
+  it("증발은 차가운 물에서도 일어나지만 뜨거울수록 빠르다", () => {
+    expect(evaporationRate(0)).toBeGreaterThan(0);
+    expect(evaporationRate(90)).toBeGreaterThan(evaporationRate(20) * 5);
+  });
+});
+
+describe("소리의 높낮이", () => {
+  it("높은 도는 낮은 도의 두 배로 떨리고, 줄은 절반 길이다", () => {
+    expect(NOTES.at(-1).hz / NOTES[0].hz).toBeCloseTo(2, 2);
+    expect(stringLength(NOTES[0].hz)).toBe(FULL_STRING_CM);
+    expect(stringLength(NOTES.at(-1).hz)).toBeCloseTo(FULL_STRING_CM / 2, 1);
+  });
+
+  it("높은 음일수록 줄이 짧다", () => {
+    const lengths = NOTES.map((n) => stringLength(n.hz));
+    lengths.slice(1).forEach((length, i) => expect(length).toBeLessThan(lengths[i]));
+  });
+});
+
+describe("땅의 변화", () => {
+  it("화산: 마그마가 차오르면 땅이 먼저 흔들리고, 가득 차면 분화한다", () => {
+    expect(volcanoStage(0)).toBe("quiet");
+    expect(volcanoStage(0.4)).toBe("rising");
+    expect(volcanoStage(0.7)).toBe("quake");
+    expect(volcanoStage(1)).toBe("erupt");
+  });
+
+  it("지층: 아래층부터 차례로 쌓이고, 다 쌓인 뒤에 솟아올라 깎인다", () => {
+    const early = strataAt(0.1);
+    expect(early.filled[0]).toBeGreaterThan(early.filled.at(-1));
+    expect(strataAt(0.69).uplift).toBe(0);
+    expect(strataAt(0.7).filled.every((f) => f === 1)).toBe(true);
+    expect(strataAt(1)).toMatchObject({ uplift: 1, erosion: 1, shellBuried: true });
+    expect(strataAt(0.05).shellBuried).toBe(false);
   });
 });

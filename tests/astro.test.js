@@ -15,6 +15,11 @@ import {
   signedAngleAround,
   solarHour,
   tideLevel,
+  lunarDayToPhase,
+  phaseToLunarDay,
+  moonLitFraction,
+  moonPhasePath,
+  PLANETS,
 } from "../src/shared/astro.js";
 
 const Y = { x: 0, y: 1, z: 0 };
@@ -150,5 +155,51 @@ describe("일식·월식", () => {
     [359, "삭"],
   ])("%s도 → %s", (deg, name) => {
     expect(moonPhaseName(deg)).toBe(name);
+  });
+});
+
+describe("달의 모양 변화", () => {
+  it.each([
+    [1, "삭"],
+    [3, "초승달"],
+    [8, "상현달"],
+    [15, "보름달"],
+    [23, "하현달"],
+    [27, "그믐달"],
+  ])("음력 %d일 → %s", (day, name) => {
+    expect(moonPhaseName(lunarDayToPhase(day))).toBe(name);
+  });
+
+  it("음력 날짜와 위치각은 서로 되돌릴 수 있다", () => {
+    for (const day of [1, 8, 15, 22.5, 30]) expect(phaseToLunarDay(lunarDayToPhase(day))).toBeCloseTo(day, 6);
+  });
+
+  it("밝은 부분: 삭 0, 반달 절반, 보름 전부", () => {
+    expect(moonLitFraction(0)).toBeCloseTo(0, 6);
+    expect(moonLitFraction(90)).toBeCloseTo(0.5, 6);
+    expect(moonLitFraction(180)).toBeCloseTo(1, 6);
+  });
+
+  it("차오르는 달은 오른쪽, 기우는 달은 왼쪽 반원이 밝다", () => {
+    // 첫 호의 sweep 플래그: 위에서 아래로 오른쪽(1)·왼쪽(0)으로 돈다
+    expect(moonPhasePath(40, 50, 50, 20)).toMatch(/^M 50 30 A 20 20 0 0 1 50 70/);
+    expect(moonPhasePath(320, 50, 50, 20)).toMatch(/^M 50 30 A 20 20 0 0 0 50 70/);
+    // 반달은 경계가 곧은 선(가로 반지름 0)
+    expect(moonPhasePath(90, 50, 50, 20)).toContain("A 0.00 20");
+  });
+});
+
+describe("태양계", () => {
+  it("가장 큰 행성은 목성, 가장 먼 행성은 해왕성, 지구와 크기가 가장 비슷한 행성은 금성", () => {
+    const byId = Object.fromEntries(PLANETS.map((p) => [p.id, p]));
+    expect(PLANETS.reduce((a, b) => (b.size > a.size ? b : a)).id).toBe("jupiter");
+    expect(PLANETS.reduce((a, b) => (b.distance > a.distance ? b : a)).id).toBe("neptune");
+    const others = PLANETS.filter((p) => p.id !== "earth");
+    expect(others.reduce((a, b) => (Math.abs(b.size - 1) < Math.abs(a.size - 1) ? b : a)).id).toBe("venus");
+    expect(byId.earth).toMatchObject({ size: 1, distance: 1, year: 1 });
+  });
+
+  it("태양에서 멀수록 한 바퀴 도는 데 오래 걸린다", () => {
+    PLANETS.slice(1).forEach((p, i) => expect(p.year).toBeGreaterThan(PLANETS[i].year));
   });
 });

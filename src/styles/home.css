@@ -145,10 +145,30 @@
 }
 
 .lesson-card__tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   color: var(--violet);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* 교과서 학년·학기 꼬리표: 교과 연계는 노랗게, 심화는 흐리게 */
+.term-tag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 200, 61, 0.16);
+  border: 1px solid rgba(255, 200, 61, 0.55);
+  color: #ffe08a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.term-tag--extra {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--muted);
 }
 
 .lesson-card__title {
@@ -422,6 +442,120 @@
     z-index: 1;
   }
 }
+
+/* 새 레슨 카드 그림은 SVG 하나를 카드 크기에 맞춰 깐다 */
+.cover--phases svg,
+.cover--solar svg,
+.cover--volcano svg,
+.cover--strata svg,
+.cover--shadow svg,
+.cover--water svg,
+.cover--sound svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 화산: 노을빛 하늘, 화산재가 천천히 솟는다 */
+.cover--volcano {
+  background: linear-gradient(180deg, #3a1d3a 0%, #8a3a2a 100%);
+}
+
+.cover__ash {
+  animation: cover-ash 3s ease-in-out infinite alternate;
+}
+
+@keyframes cover-ash {
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+/* 지층: 위쪽은 하늘 */
+.cover--strata {
+  background: linear-gradient(180deg, #4f8fd8 0%, #9cc8f0 100%);
+}
+
+/* 그림자와 거울: 어두운 방, 손전등 빛줄기가 천천히 밝아졌다 어두워진다 */
+.cover--shadow {
+  background: radial-gradient(120% 120% at 20% 50%, #2a2448 0%, #121729 70%);
+}
+
+.cover__beam {
+  opacity: 0.22;
+  animation: cover-beam 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-beam {
+  to {
+    opacity: 0.4;
+  }
+}
+
+/* 물의 상태 변화: 수증기 알갱이만 둥둥 떠다닌다 */
+.cover--water {
+  background: linear-gradient(180deg, #13284f 0%, #0a1733 100%);
+}
+
+.cover--water text {
+  fill: #bfe8ff;
+  font-size: 14px;
+  font-family: var(--font-display);
+}
+
+.cover__steam {
+  animation: cover-steam 2.4s ease-in-out infinite alternate;
+}
+
+.cover__steam--1 {
+  animation-delay: -0.8s;
+}
+
+.cover__steam--2 {
+  animation-delay: -1.6s;
+}
+
+@keyframes cover-steam {
+  to {
+    transform: translate(10px, -14px);
+  }
+}
+
+/* 소리: 줄에서 물결이 퍼진다 */
+.cover--sound {
+  background: radial-gradient(120% 120% at 50% 70%, #1d3566 0%, #0a1030 75%);
+}
+
+.cover__wave {
+  fill: none;
+  stroke: #9fe6ff;
+  stroke-width: 2;
+  transform-origin: 180px 120px;
+  animation: cover-wave 2.4s linear infinite;
+}
+
+@keyframes cover-wave {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(5);
+    opacity: 0;
+  }
+}
+
+.cover__string {
+  animation: cover-string 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes cover-string {
+  to {
+    d: path("M 70 116 Q 180 128 290 116");
+  }
+}
+
 
 /* ---------------- 바닥글 ---------------- */
 

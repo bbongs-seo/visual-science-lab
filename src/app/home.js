@@ -4,6 +4,7 @@ import { LESSONS, SUBJECTS } from "../catalog.js";
 import { lessonStars, totalStars } from "../shared/progress.js";
 import { lessonHref } from "./router.js";
 import { createAirfoil } from "../shared/flow.js";
+import { moonPhasePath } from "../shared/astro.js";
 
 // CSS 변수 안의 상대 url()은 CSS 파일 기준으로 풀리므로 문서 기준 절대 주소로 넘긴다
 const texture = (file) =>
@@ -24,7 +25,103 @@ function wingCover() {
     </div>`;
 }
 
+/** 달의 모양 변화: 초승달부터 그믐달까지 레슨과 같은 계산으로 그린 다섯 모양 */
+function phasesCover() {
+  const moons = [35, 90, 180, 270, 325]
+    .map((deg, i) => {
+      const cx = 60 + i * 60;
+      return `<circle cx="${cx}" cy="95" r="22" fill="#262b48"/><path d="${moonPhasePath(deg, cx, 95, 22)}" fill="#f3ecd2"/>`;
+    })
+    .join("");
+  return `<div class="cover cover--phases" aria-hidden="true"><svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">${moons}</svg></div>`;
+}
+
+/** 손전등 빛이 곰 인형을 지나 스크린에 큰 그림자를 만든다 */
+const shadowCover = () => `
+  <div class="cover cover--shadow" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <rect x="258" y="22" width="78" height="150" rx="4" fill="#f4f1e8"/>
+      <polygon class="cover__beam" points="70,100 258,22 258,172" fill="#ffe9a8"/>
+      <g fill="#c98a4b"><circle cx="160" cy="88" r="11"/><circle cx="153" cy="78" r="4"/><circle cx="167" cy="78" r="4"/><ellipse cx="160" cy="110" rx="13" ry="15"/></g>
+      <g class="cover__shadow" fill="#1a1430"><circle cx="299" cy="74" r="22"/><circle cx="286" cy="54" r="8"/><circle cx="312" cy="54" r="8"/><ellipse cx="299" cy="118" rx="26" ry="30"/></g>
+      <rect x="40" y="92" width="30" height="16" rx="4" fill="#5b8cff"/>
+    </svg>
+  </div>`;
+
+/** 물: 얼음 알갱이는 줄지어, 물 알갱이는 모여서, 수증기 알갱이는 흩어져 */
+function waterCover() {
+  const dot = (x, y, color, cls = "") => `<circle class="${cls}" cx="${x}" cy="${y}" r="7" fill="${color}"/>`;
+  const ice = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => dot(50 + c * 17, 72 + r * 17, "#d6f1ff"))).join("");
+  const water = [[150, 110], [166, 104], [182, 112], [198, 106], [158, 96], [176, 94], [192, 98], [168, 116]]
+    .map(([x, y]) => dot(x, y, "#3fb2ff"))
+    .join("");
+  const steam = [[270, 40], [310, 70], [290, 105], [325, 115], [262, 80], [318, 32]]
+    .map(([x, y], i) => dot(x, y, "#f2fbff", `cover__steam cover__steam--${i % 3}`))
+    .join("");
+  return `
+    <div class="cover cover--water" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">${ice}${water}${steam}
+        <text x="67" y="148" text-anchor="middle">얼음</text><text x="175" y="148" text-anchor="middle">물</text><text x="292" y="148" text-anchor="middle">수증기</text>
+      </svg>
+    </div>`;
+}
+
+/** 소리: 떨리는 줄에서 물결이 퍼져 나간다 */
+const soundCover = () => `
+  <div class="cover cover--sound" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      ${[0, 1, 2, 3].map((i) => `<circle class="cover__wave" cx="180" cy="120" r="30" style="animation-delay:${-i * 0.6}s"/>`).join("")}
+      <rect x="60" y="120" width="240" height="34" rx="6" fill="#c8925a"/>
+      <circle cx="170" cy="130" r="11" fill="#24150a"/>
+      <path class="cover__string" d="M 70 116 Q 180 104 290 116" fill="none" stroke="#e8e2d0" stroke-width="3"/>
+    </svg>
+  </div>`;
+
+/** 태양계: 태양 옆으로 크기가 다른 행성들이 줄지어 선다 */
+const solarCover = () => `
+  <div class="cover cover--solar" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <circle cx="-40" cy="95" r="110" fill="#ffb340"/>
+      ${[[92, 4, "#9c9690"], [112, 7, "#e8c27a"], [134, 7.5, "#4f8fe0"], [154, 5, "#c8553a"], [196, 26, "#d9b48a"], [258, 22, "#e6d29a"], [306, 13, "#9fe0e8"], [340, 12, "#4a6fe0"]]
+        .map(([x, r, c]) => `<circle cx="${x}" cy="95" r="${r}" fill="${c}"/>`)
+        .join("")}
+      <ellipse cx="258" cy="95" rx="36" ry="7" fill="none" stroke="#d8c690" stroke-width="3"/>
+    </svg>
+  </div>`;
+
+/** 반으로 자른 화산: 마그마가 올라와 꼭대기에서 뿜어진다 */
+const volcanoCover = () => `
+  <div class="cover cover--volcano" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <rect y="120" width="360" height="70" fill="#6e6458"/>
+      <rect y="120" width="360" height="12" fill="#6b5a3a"/>
+      <polygon points="100,120 260,120 196,52 164,52" fill="#5e4c3e"/>
+      <ellipse cx="180" cy="172" rx="70" ry="14" fill="#ff5a14"/>
+      <rect x="174" y="52" width="12" height="120" fill="#ff5a14"/>
+      <g class="cover__ash" fill="#8a8580"><circle cx="172" cy="38" r="9"/><circle cx="190" cy="26" r="12"/><circle cx="176" cy="12" r="10"/></g>
+    </svg>
+  </div>`;
+
+/** 지층: 색이 다른 층이 차곡차곡, 그 사이에 조개 화석 */
+const strataCover = () => `
+  <div class="cover cover--strata" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      ${["#9a8c7c", "#8c7a66", "#e2c68a", "#7a6a5a", "#d8b878", "#8a7a6a"]
+        .map((c, i) => `<rect y="${70 + i * 20}" width="360" height="20" fill="${c}"/>`)
+        .join("")}
+      <path d="M 236 168 a 16 10 0 0 1 32 0 z" fill="#f2dcc0"/>
+      <path d="M 242 168 l 6 -9 M 252 168 l 0 -10 M 262 168 l -6 -9" stroke="#b8a48a" stroke-width="1.5"/>
+    </svg>
+  </div>`;
+
 function renderCover(cover) {
+  if (cover.kind === "solar") return solarCover();
+  if (cover.kind === "volcano") return volcanoCover();
+  if (cover.kind === "strata") return strataCover();
+  if (cover.kind === "phases") return phasesCover();
+  if (cover.kind === "shadow") return shadowCover();
+  if (cover.kind === "water") return waterCover();
+  if (cover.kind === "sound") return soundCover();
   if (cover.kind === "sky") {
     return `<div class="cover cover--sky" aria-hidden="true"><span class="cover__sunset"></span></div>`;
   }
@@ -51,7 +148,7 @@ function renderCard(lesson, next) {
     <a class="lesson-card${earned >= lesson.stars ? " is-complete" : ""}${next ? " is-next" : ""}" href="${lessonHref(lesson.id)}">
       ${renderCover(lesson.cover)}
       <div class="lesson-card__body">
-        <p class="lesson-card__tag">${lesson.grade} · ${lesson.unit}</p>
+        <p class="lesson-card__tag"><span class="term-tag${lesson.grade === "심화" ? " term-tag--extra" : ""}">${lesson.grade}</span> ${lesson.unit}</p>
         <h3 class="lesson-card__title">${lesson.title}</h3>
         <p class="lesson-card__question">${lesson.question}</p>
         <div class="lesson-card__foot">
