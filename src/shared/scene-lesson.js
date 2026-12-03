@@ -23,6 +23,7 @@ import { texturesReady } from "./three/space.js";
 import { Narrator } from "./narration.js";
 import { renderQuiz } from "./quiz.js";
 import { showToast } from "./toast.js";
+import { groupHref } from "../app/router.js";
 import { getLessonProgress, completeMission, recordQuiz, lessonStars } from "./progress.js";
 
 const SPEEDS = [
@@ -35,7 +36,7 @@ function template(entry, content, progress) {
   const doneMissions = new Set(progress.missions);
   return `
     <header class="lesson-bar">
-      <a class="back" href="#/" aria-label="탐험 목록으로 돌아가기"><span aria-hidden="true">←</span> 목록</a>
+      <a class="back" href="${entry.category ? groupHref(entry.category) : "#/"}" aria-label="탐험 목록으로 돌아가기"><span aria-hidden="true">←</span> 목록</a>
       <div class="lesson-bar__title">
         <p class="lesson-bar__unit">${entry.grade} · ${entry.unit}</p>
         <h1>${entry.title}</h1>

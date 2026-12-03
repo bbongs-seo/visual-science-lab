@@ -2,7 +2,7 @@
 
 import { LESSONS, SUBJECTS } from "../catalog.js";
 import { lessonStars, totalStars } from "../shared/progress.js";
-import { lessonHref } from "./router.js";
+import { groupHref, lessonHref } from "./router.js";
 import { createAirfoil } from "../shared/flow.js";
 import { moonPhasePath } from "../shared/astro.js";
 
@@ -309,9 +309,42 @@ function installTip() {
     : "브라우저 메뉴에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.";
 }
 
+/** 묶음 카드: 첫 레슨 그림을 표지로 쓰고, 묶음 안 별을 모두 더해 보여 준다 */
+function renderGroupCard(group, next) {
+  const max = group.lessons.reduce((sum, l) => sum + l.stars, 0);
+  const earned = group.lessons.reduce((sum, l) => sum + Math.min(lessonStars(l.id), l.stars), 0);
+  return `
+    <a class="lesson-card${earned >= max ? " is-complete" : ""}${group.lessons.includes(next) ? " is-next" : ""}" href="${groupHref(group.id)}">
+      ${renderCover(group.lessons[0].cover)}
+      <div class="lesson-card__body">
+        <p class="lesson-card__tag">탐험 ${group.lessons.length}개</p>
+        <h3 class="lesson-card__title">${group.title}</h3>
+        <p class="lesson-card__question lesson-card__question--clamp">${group.lessons.map((l) => l.title).join(" · ")}</p>
+        <div class="lesson-card__foot">
+          <span class="stars" aria-label="별 ${max}개 중 ${earned}개">★ ${earned}<span class="stars__empty"> / ${max}</span></span>
+          <span class="lesson-card__go">${earned ? "이어서 탐험" : "들어가 보기"} <span aria-hidden="true">→</span></span>
+        </div>
+      </div>
+    </a>`;
+}
+
+// 레슨이 하나도 없는 묶음은 빼고, 묶음이 없는 과목은 이름 없는 묶음 하나로 다룬다
+function subjectGroups(subject) {
+  const lessons = LESSONS.filter((lesson) => lesson.subject === subject.id);
+  const groups = subject.categories
+    ? subject.categories.map((c) => ({ ...c, lessons: lessons.filter((l) => l.category === c.id) }))
+    : [{ lessons }];
+  return groups.filter((group) => group.lessons.length);
+}
+
+const firstUnfinished = (lessons) => lessons.find((lesson) => lessonStars(lesson.id) < lesson.stars);
+
+const starChip = () =>
+  `<p class="star-chip" aria-label="모은 별 전체"><span aria-hidden="true">★</span> <b>${totalStars()}</b></p>`;
+
 export function renderHome(root) {
-  // 다음에 할 탐험 하나만 강조한다: 목록 순서대로 별을 다 모으지 않은 첫 레슨
-  const next = LESSONS.find((lesson) => lessonStars(lesson.id) < lesson.stars);
+  // 다음에 할 탐험 하나만 강조한다: 목록 순서대로 별을 다 모으지 않은 첫 레슨이 든 묶음
+  const next = firstUnfinished(LESSONS);
   const page = document.createElement("div");
   page.className = "home";
   const tip = installTip();
@@ -319,7 +352,7 @@ export function renderHome(root) {
   page.innerHTML = `
     <header class="app-bar">
       <a class="brand" href="#/"><span class="brand__mark" aria-hidden="true"></span>과학 놀이터</a>
-      <p class="star-chip" aria-label="모은 별 전체"><span aria-hidden="true">★</span> <b>${totalStars()}</b></p>
+      ${starChip()}
     </header>
 
     <section class="hero">
@@ -329,25 +362,18 @@ export function renderHome(root) {
     </section>
 
     ${SUBJECTS.map((subject) => {
-      const lessons = LESSONS.filter((lesson) => lesson.subject === subject.id);
-      if (!lessons.length) return "";
-      const groups = subject.categories
-        ? subject.categories.map((c) => ({ ...c, lessons: lessons.filter((l) => l.category === c.id) }))
-        : [{ lessons }];
+      const groups = subjectGroups(subject);
+      if (!groups.length) return "";
+      const cards = subject.categories
+        ? groups.map((group) => renderGroupCard(group, next))
+        : groups[0].lessons.map((lesson) => renderCard(lesson, lesson === next));
       return `
         <section class="subject" aria-labelledby="subject-${subject.id}">
           <div class="subject__head">
             <h2 id="subject-${subject.id}"><span aria-hidden="true">${subject.icon}</span> ${subject.title}</h2>
             <p>${subject.blurb}</p>
           </div>
-          ${groups
-            .filter((group) => group.lessons.length)
-            .map(
-              (group) => `
-            ${group.title ? `<h3 class="category-title">${group.title}</h3>` : ""}
-            <div class="lesson-list">${group.lessons.map((lesson) => renderCard(lesson, lesson === next)).join("")}</div>`
-            )
-            .join("")}
+          <div class="lesson-list">${cards.join("")}</div>
         </section>`;
     }).join("")}
 
@@ -359,4 +385,31 @@ export function renderHome(root) {
 
   root.append(page);
   return { unmount: () => page.remove() };
+}
+
+/** 묶음 화면: 그 묶음의 레슨 카드만. 없는 묶음이면 null 을 돌려 홈으로 보낸다 */
+export function renderGroup(root, id) {
+  const subject = SUBJECTS.find((s) => s.categories?.some((c) => c.id === id));
+  const group = subject && subjectGroups(subject).find((g) => g.id === id);
+  if (!group) return null;
+  const next = firstUnfinished(group.lessons);
+  const page = document.createElement("div");
+  page.className = "home";
+
+  page.innerHTML = `
+    <header class="app-bar">
+      <a class="back" href="#/" aria-label="처음 화면으로 돌아가기"><span aria-hidden="true">←</span> 처음으로</a>
+      ${starChip()}
+    </header>
+
+    <section class="subject" aria-labelledby="group-title">
+      <div class="subject__head">
+        <h1 id="group-title" class="group-title"><span aria-hidden="true">${subject.icon}</span> ${group.title}</h1>
+        <p>탐험 ${group.lessons.length}개</p>
+      </div>
+      <div class="lesson-list">${group.lessons.map((lesson) => renderCard(lesson, lesson === next)).join("")}</div>
+    </section>`;
+
+  root.append(page);
+  return { title: group.title, unmount: () => page.remove() };
 }

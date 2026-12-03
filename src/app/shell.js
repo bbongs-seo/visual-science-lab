@@ -2,7 +2,7 @@
 
 import { findLesson } from "../catalog.js";
 import { onRouteChange } from "./router.js";
-import { renderHome } from "./home.js";
+import { renderHome, renderGroup } from "./home.js";
 
 const APP_NAME = "과학 놀이터";
 
@@ -16,6 +16,13 @@ export function startApp(root) {
     current = null;
     root.replaceChildren();
     window.scrollTo(0, 0);
+
+    if (route.name === "group") {
+      current = renderGroup(root, route.id);
+      if (!current) window.location.replace("#/");
+      else document.title = `${current.title} · ${APP_NAME}`;
+      return;
+    }
 
     if (route.name !== "lesson") {
       document.title = APP_NAME;

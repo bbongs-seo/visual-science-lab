@@ -12,6 +12,7 @@ describe("parseHash", () => {
     ["#/science/day-night", { name: "lesson", id: "science/day-night" }],
     ["#/science/tides/", { name: "lesson", id: "science/tides" }],
     ["#/%E0%A4%A", { name: "home" }],
+    ["#/group/space", { name: "group", id: "space" }],
   ])("%s", (hash, route) => {
     expect(parseHash(hash)).toEqual(route);
   });

@@ -99,14 +99,8 @@
   gap: 18px;
 }
 
-.category-title {
-  margin: 22px 0 12px;
-  color: var(--sun);
-  font-size: 19px;
-}
-
-.subject__head + .category-title {
-  margin-top: 0;
+.group-title {
+  font-size: clamp(28px, 5vw, 38px);
 }
 
 /* ---------------- 레슨 카드 ---------------- */
@@ -180,6 +174,14 @@
   margin: 0;
   color: var(--ink-soft);
   font-size: 15px;
+}
+
+/* 묶음 카드의 레슨 제목 나열은 두 줄까지만 */
+.lesson-card__question--clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .lesson-card__foot {
