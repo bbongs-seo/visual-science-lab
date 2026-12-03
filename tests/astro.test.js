@@ -20,6 +20,8 @@ import {
   moonLitFraction,
   moonPhasePath,
   PLANETS,
+  SEOUL_LAT,
+  starAltAz,
 } from "../src/shared/astro.js";
 
 const Y = { x: 0, y: 1, z: 0 };
@@ -201,5 +203,29 @@ describe("태양계", () => {
 
   it("태양에서 멀수록 한 바퀴 도는 데 오래 걸린다", () => {
     PLANETS.slice(1).forEach((p, i) => expect(p.year).toBeGreaterThan(PLANETS[i].year));
+  });
+});
+
+describe("별자리", () => {
+  it("북극성은 언제나 북쪽 하늘, 서울 위도만큼의 높이에 있다", () => {
+    for (const lst of [0, 6, 12, 18]) {
+      const { alt, az } = starAltAz(2.53, 89.26, lst);
+      expect(Math.abs(alt - SEOUL_LAT)).toBeLessThan(1); // 북극성은 천구의 북극에서 0.7도쯤 떨어져 있다
+      expect(Math.min(az, 360 - az)).toBeLessThan(1.5);
+    }
+  });
+
+  it("자오선을 지나는 별은 정남쪽(적위가 위도보다 작을 때)에서 가장 높다", () => {
+    const { alt, az } = starAltAz(6, 0, 6);
+    expect(alt).toBeCloseTo(90 - SEOUL_LAT, 5);
+    expect(az).toBeCloseTo(180, 5);
+  });
+
+  it("북쪽 하늘의 별은 북극성 둘레를 시계 반대 방향으로 돈다", () => {
+    // 북극성 위쪽(자오선 위)에 있던 별은 시간이 지나면 왼쪽(서쪽)으로 간다
+    const now = starAltAz(12, 60, 12);
+    const later = starAltAz(12, 60, 14);
+    expect(now.az).toBeCloseTo(0, 5);
+    expect(later.az).toBeGreaterThan(180); // 북쪽에서 서쪽 방향
   });
 });

@@ -11,8 +11,8 @@ import {
   waterIndex,
 } from "../src/shared/optics.js";
 import { createAirfoil } from "../src/shared/flow.js";
-import { evaporationRate, waterState } from "../src/shared/matter.js";
-import { strataAt, volcanoStage } from "../src/shared/earth.js";
+import { breeze, conductStep, coastTemps, evaporationRate, ROOM, waterState } from "../src/shared/matter.js";
+import { depositHeight, erosionDepth, MOUTH, slopeAt, strataAt, volcanoStage } from "../src/shared/earth.js";
 import { FULL_STRING_CM, NOTES, stringLength } from "../src/shared/sound.js";
 
 describe("하늘과 노을", () => {
@@ -151,5 +151,51 @@ describe("땅의 변화", () => {
     expect(strataAt(0.7).filled.every((f) => f === 1)).toBe(true);
     expect(strataAt(1)).toMatchObject({ uplift: 1, erosion: 1, shellBuried: true });
     expect(strataAt(0.05).shellBuried).toBe(false);
+  });
+});
+
+describe("바닷가 바람", () => {
+  it("땅은 바다보다 낮과 밤의 온도 차이가 크다", () => {
+    const day = coastTemps(15);
+    const night = coastTemps(3);
+    expect(day.land - night.land).toBeGreaterThan(Math.abs(day.sea - night.sea) * 3);
+  });
+
+  it("낮에는 바다에서 땅으로(해풍), 밤에는 땅에서 바다로(육풍) 분다", () => {
+    expect(breeze(14).key).toBe("sea");
+    expect(breeze(2).key).toBe("land");
+  });
+});
+
+describe("열의 이동(전도)", () => {
+  const heat = (conductivity, seconds) => {
+    let temps = Array(20).fill(ROOM);
+    for (let t = 0; t < seconds; t += 0.05) temps = conductStep(temps, { conductivity, hot: 300, dt: 0.05 });
+    return temps;
+  };
+
+  it("불 쪽부터 뜨거워지고, 금속은 나무보다 열이 훨씬 빨리 퍼진다", () => {
+    const metal = heat(20, 10);
+    const wood = heat(0.3, 10);
+    expect(metal[2]).toBeGreaterThan(metal[15]);
+    expect(metal[15]).toBeGreaterThan(wood[15] + 20);
+    expect(wood[15]).toBeLessThan(ROOM + 1);
+  });
+
+  it("값이 튀지 않는다 (불보다 뜨겁거나 방보다 차가워지지 않는다)", () => {
+    const temps = heat(200, 3);
+    temps.forEach((t) => {
+      expect(t).toBeLessThanOrEqual(300.001);
+      expect(t).toBeGreaterThanOrEqual(ROOM - 0.001);
+    });
+  });
+});
+
+describe("흐르는 물과 땅", () => {
+  it("상류는 가파르고 많이 깎이며, 하류 하구에는 모래가 쌓인다", () => {
+    expect(slopeAt(-8)).toBeGreaterThan(slopeAt(5) * 3);
+    expect(erosionDepth(-8, 1)).toBeGreaterThan(erosionDepth(5, 1) * 3);
+    expect(depositHeight(MOUTH, 1)).toBeGreaterThan(depositHeight(-5, 1) * 100);
+    expect(erosionDepth(-8, 0)).toBe(0);
   });
 });

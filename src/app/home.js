@@ -114,7 +114,62 @@ const strataCover = () => `
     </svg>
   </div>`;
 
+/** 바닷가 바람: 해 아래 땅과 바다 사이로 공기가 돈다 */
+const breezeCover = () => `
+  <div class="cover cover--breeze" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <circle cx="300" cy="40" r="20" fill="#ffd34d"/>
+      <rect y="130" width="180" height="60" fill="#4f8f3a"/>
+      <rect x="180" y="138" width="180" height="52" fill="#2a78c8"/>
+      <path class="cover__loop" d="M 260 118 L 100 118 L 100 58 L 260 58 Z" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="10 8"/>
+      <path d="M 150 118 l 14 -7 l 0 14 z" fill="#ffffff"/>
+    </svg>
+  </div>`;
+
+/** 북쪽 하늘: 북두칠성과 카시오페이아 사이의 북극성 */
+function starsCover() {
+  const dipper = [[250, 60], [262, 84], [240, 100], [222, 86], [200, 96], [178, 104], [158, 122]];
+  const cass = [[40, 70], [60, 90], [78, 66], [98, 86], [116, 62]];
+  const line = (pts) => `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#8fb0ff" stroke-opacity="0.5"/>`;
+  const dots = (pts) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff6e0"/>`).join("");
+  return `
+    <div class="cover cover--stars" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        ${line(dipper)}${line(cass)}${dots(dipper)}${dots(cass)}
+        <line x1="262" y1="84" x2="160" y2="40" stroke="#ffd34d" stroke-dasharray="5 4"/>
+        <circle class="cover__polaris" cx="160" cy="40" r="5" fill="#fff2c0"/>
+        <path d="M 0 170 Q 60 150 120 165 T 240 160 T 360 168 L 360 190 L 0 190 Z" fill="#060a16"/>
+      </svg>
+    </div>`;
+}
+
+/** 열의 이동: 불 쪽부터 붉게 달아오르는 막대 */
+const heatCover = () => `
+  <div class="cover cover--heat" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="cover-rod" x1="0" x2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="0.35" stop-color="#ff3b30"/><stop offset="1" stop-color="#3f7fff"/></linearGradient></defs>
+      <rect x="70" y="80" width="230" height="18" rx="4" fill="url(#cover-rod)"/>
+      <path class="cover__flame" d="M 70 150 Q 50 125 70 100 Q 90 125 70 150 Z" fill="#ff7a2a"/>
+      <rect x="40" y="150" width="60" height="18" rx="4" fill="#5a6070"/>
+    </svg>
+  </div>`;
+
+/** 강: 산에서 바다로 굽이치는 물길 */
+const riverCover = () => `
+  <div class="cover cover--river" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <path d="M 0 60 L 80 20 L 150 70 L 360 110 L 360 190 L 0 190 Z" fill="#5f9a45"/>
+      <rect x="280" y="120" width="80" height="70" fill="#2a78c8"/>
+      <path d="M 70 40 C 110 90 150 70 180 110 S 250 120 290 140" fill="none" stroke="#3c8fe0" stroke-width="10" stroke-linecap="round"/>
+      <ellipse cx="290" cy="146" rx="26" ry="10" fill="#e2c68a"/>
+    </svg>
+  </div>`;
+
 function renderCover(cover) {
+  if (cover.kind === "breeze") return breezeCover();
+  if (cover.kind === "stars") return starsCover();
+  if (cover.kind === "heat") return heatCover();
+  if (cover.kind === "river") return riverCover();
   if (cover.kind === "solar") return solarCover();
   if (cover.kind === "volcano") return volcanoCover();
   if (cover.kind === "strata") return strataCover();

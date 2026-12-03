@@ -31,3 +31,23 @@ export function strataAt(time) {
   const erosion = Math.min(Math.max((time - UPLIFT_END) / (1 - UPLIFT_END), 0), 1);
   return { filled, uplift, erosion, shellBuried: filled[SHELL_LANDS + 1] > 0.5 };
 }
+
+/* ---------------------------------------------------------
+   흐르는 물: 산(왼쪽, x=-10)에서 바다(오른쪽, x=10)로. 상류는 가파르고 하류는 완만하다
+   --------------------------------------------------------- */
+
+export const RIVER_START = -10;
+export const RIVER_END = 10;
+export const MOUTH = 6.5; // 강이 바다와 만나는 곳
+
+/** 강 바닥 기울기를 뺀 땅 높이 */
+export const landHeight = (x) => 6.2 * ((RIVER_END - x) / (RIVER_END - RIVER_START)) ** 2 - 0.6;
+
+/** x 에서의 경사 (오른쪽으로 갈 때 내려가는 정도) */
+export const slopeAt = (x) => (landHeight(x - 0.01) - landHeight(x + 0.01)) / 0.02;
+
+/** 흐른 시간(0~1)에 강이 땅을 깎은 깊이: 경사가 급하고 물이 빠른 상류일수록 깊다 */
+export const erosionDepth = (x, time) => time * 1.4 * Math.min(slopeAt(x) / slopeAt(RIVER_START), 1);
+
+/** 하구에 쌓인 모래 높이 (강이 바다로 들어가며 느려져 실어 온 것을 내려놓는다) */
+export const depositHeight = (x, time) => time * 0.9 * Math.exp(-(((x - MOUTH) / 1.6) ** 2));

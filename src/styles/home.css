@@ -445,6 +445,10 @@
 
 /* 새 레슨 카드 그림은 SVG 하나를 카드 크기에 맞춰 깐다 */
 .cover--phases svg,
+.cover--breeze svg,
+.cover--stars svg,
+.cover--heat svg,
+.cover--river svg,
 .cover--solar svg,
 .cover--volcano svg,
 .cover--strata svg,
@@ -455,6 +459,57 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* 바닷가 바람: 공기가 도는 길을 따라 점선이 흐른다 */
+.cover--breeze {
+  background: linear-gradient(180deg, #4f8fd8 0%, #9cc8f0 100%);
+}
+
+.cover__loop {
+  animation: cover-loop 1.6s linear infinite;
+}
+
+@keyframes cover-loop {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+/* 북쪽 하늘: 북극성만 반짝인다 */
+.cover--stars {
+  background: radial-gradient(120% 120% at 50% 0%, #142057 0%, #070d2a 70%);
+}
+
+.cover__polaris {
+  animation: cover-twinkle 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes cover-twinkle {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* 열의 이동: 불꽃이 일렁인다 */
+.cover--heat {
+  background: radial-gradient(120% 120% at 20% 100%, #4a2a1a 0%, #121729 70%);
+}
+
+.cover__flame {
+  transform-origin: 70px 150px;
+  animation: cover-flame 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes cover-flame {
+  to {
+    transform: scaleY(0.85);
+  }
+}
+
+/* 강: 위쪽은 하늘 */
+.cover--river {
+  background: linear-gradient(180deg, #6fb2ec 0%, #cfe6f8 100%);
 }
 
 /* 화산: 노을빛 하늘, 화산재가 천천히 솟는다 */

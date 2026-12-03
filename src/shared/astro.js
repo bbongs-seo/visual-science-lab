@@ -218,3 +218,20 @@ export const PLANETS = [
   { id: "uranus", name: "천왕성", size: 4.0, distance: 19.1, year: 84, color: 0x9fe0e8 },
   { id: "neptune", name: "해왕성", size: 3.9, distance: 30.0, year: 165, color: 0x4a6fe0 },
 ];
+
+/* ---------------------------------------------------------
+   별자리: 적경·적위 → 서울 밤하늘의 높이·방위
+   --------------------------------------------------------- */
+
+export const SEOUL_LAT = 37.5;
+
+/** ra(시), dec(도), 항성시 lst(시), 위도 lat(도) → { alt, az } (도). az 는 북쪽 0, 동쪽 90 */
+export function starAltAz(ra, dec, lst, lat = SEOUL_LAT) {
+  const h = (lst - ra) * 15 * DEG;
+  const d = dec * DEG;
+  const p = lat * DEG;
+  const sinAlt = Math.sin(d) * Math.sin(p) + Math.cos(d) * Math.cos(p) * Math.cos(h);
+  const alt = Math.asin(sinAlt);
+  const az = Math.atan2(-Math.cos(d) * Math.sin(h), Math.sin(d) * Math.cos(p) - Math.cos(d) * Math.sin(p) * Math.cos(h));
+  return { alt: alt / DEG, az: ((az / DEG) % 360 + 360) % 360 };
+}

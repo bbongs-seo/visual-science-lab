@@ -337,7 +337,7 @@ export function createSceneLesson({ content, createScene }) {
         );
         canvas.addEventListener("pointerup", () => (pressedAt = null), { signal });
         canvas.addEventListener("pointercancel", () => (pressedAt = null), { signal });
-        canvas.addEventListener("wheel", () => (resetButton.hidden = false), { passive: true, signal });
+        canvas.addEventListener("wheel", () => view.controls.enabled && (resetButton.hidden = false), { passive: true, signal }); // 화면을 고정한 레슨(별자리)은 빼고
 
         texturesReady().then(() => {
           if (!signal.aborted) stage.classList.add("is-ready");
