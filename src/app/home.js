@@ -8,8 +8,9 @@ import { covers as cosmosCovers } from "./covers/cosmos.js";
 import { covers as landCovers } from "./covers/land.js";
 import { covers as physicsCovers } from "./covers/physics.js";
 import { covers as weatherCovers } from "./covers/weather.js";
+import { covers as lifeCovers } from "./covers/life.js";
 
-const COVERS = { ...spaceCovers, ...cosmosCovers, ...landCovers, ...physicsCovers, ...weatherCovers };
+const COVERS = { ...spaceCovers, ...cosmosCovers, ...landCovers, ...physicsCovers, ...weatherCovers, ...lifeCovers };
 
 function renderCover(cover) {
   return COVERS[cover.kind]?.(cover) ?? `<div class="cover"></div>`;

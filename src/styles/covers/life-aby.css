@@ -1,0 +1,121 @@
+/* 깊은 바닷속: 초롱아귀가 둥실 떠 있고 초롱이 깜빡이며 둘레를 밝힌다. 바다 눈이 가라앉고, 멀리 잠수정이 천천히 내려온다 */
+.cover.cover--abyss {
+  background: #071d44;
+}
+
+.cover__aby-fish {
+  animation: cover-aby-bob 4.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aby-bob {
+  from {
+    transform: translateY(2.5px);
+  }
+  to {
+    transform: translateY(-2.5px);
+  }
+}
+
+.cover__aby-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: cover-aby-tail 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aby-tail {
+  from {
+    transform: scaleX(0.86) rotate(-5deg);
+  }
+  to {
+    transform: scaleX(1) rotate(5deg);
+  }
+}
+
+.cover__aby-rod {
+  transform-box: view-box;
+  transform-origin: -16px -44px; /* 낚싯대가 머리에 붙은 자리 (물고기 좌표) */
+  animation: cover-aby-rod 3s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aby-rod {
+  to {
+    transform: rotate(-3deg);
+  }
+}
+
+.cover__aby-lure,
+.cover__aby-halo {
+  animation: cover-aby-pulse 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aby-pulse {
+  from {
+    opacity: 0.72;
+  }
+}
+
+.cover__aby-jelly {
+  animation: cover-aby-jelly 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aby-jelly {
+  to {
+    translate: 0 -4px;
+  }
+}
+
+.cover__aby-sub {
+  animation: cover-aby-sub 7s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aby-sub {
+  to {
+    transform: translate(3px, 5px);
+  }
+}
+
+.cover__aby-snow {
+  animation: cover-aby-snow 9s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aby-snow {
+  to {
+    transform: translate(-3px, 7px);
+  }
+}
+
+.cover__aby-spark {
+  opacity: 0.15;
+  animation: cover-aby-spark 3.3s ease-in-out infinite;
+}
+
+@keyframes cover-aby-spark {
+  45% {
+    opacity: 0.15;
+  }
+  60% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.15;
+  }
+}
+
+.cover__aby-rays {
+  animation: cover-aby-rays 5s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aby-rays {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.cover__aby-label {
+  font-size: 12px;
+  font-weight: 800;
+  fill: #d8f2ff;
+  paint-order: stroke;
+  stroke: #04102a;
+  stroke-width: 3px;
+}

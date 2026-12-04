@@ -1,0 +1,105 @@
+/* 씨앗과 새싹: 새싹이 밑동을 축으로 살랑이고, 본잎이 조금씩 따로 흔들리고, 햇살과 먼지가 일렁이고, 뿌리 끝이 은은하게 빛난다 */
+.cover.cover--sprout {
+  background: #e4f0b8;
+}
+
+.cover__spr-sway {
+  transform-box: view-box;
+  transform-origin: 178px 120px;
+  animation: cover-spr-sway 4.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-spr-sway {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.8deg);
+  }
+}
+
+/* 본잎은 잎자루 붙는 곳(안쪽 그룹의 원점)을 축으로 따로 살랑인다 */
+.cover__spr-leaf {
+  animation: cover-spr-flutter 3.1s ease-in-out infinite alternate;
+}
+
+.cover__spr-leaf--r {
+  animation-delay: -1.4s;
+}
+
+@keyframes cover-spr-flutter {
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+.cover__spr-ray {
+  animation: cover-spr-ray 5.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-spr-ray {
+  from {
+    opacity: 0.45;
+  }
+}
+
+.cover__spr-mote {
+  opacity: 0;
+  animation: cover-spr-mote 9s linear infinite;
+}
+
+@keyframes cover-spr-mote {
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: translate(14px, -16px);
+  }
+}
+
+.cover__spr-tip {
+  animation: cover-spr-tip 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes cover-spr-tip {
+  from {
+    opacity: 0.35;
+  }
+}
+
+.cover__spr-drop {
+  animation: cover-spr-drop 3.4s ease-in-out infinite;
+}
+
+@keyframes cover-spr-drop {
+  0%,
+  70%,
+  to {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.55;
+  }
+}
+
+.cover__spr-label {
+  font-size: 13px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.cover__spr-label--leaf {
+  fill: #fffbe0;
+  stroke: #4a6a1c;
+}
+
+.cover__spr-label--root {
+  fill: #fff6e2;
+  stroke: #3a2214;
+}

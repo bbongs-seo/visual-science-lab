@@ -1,0 +1,98 @@
+/* 공룡 표지: 해 질 녘 들판의 목 긴 공룡과 버스 */
+.cover.cover--dino {
+  background: #5a6a96;
+}
+
+.cover.cover--dino text {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  fill: #4a3410;
+}
+
+/* 목과 머리가 어깨를 축으로 천천히 끄덕인다 */
+.cover__dino-neck {
+  transform-box: view-box;
+  transform-origin: 192px 96px;
+  animation: cover-dino-nod 4.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-dino-nod {
+  from {
+    transform: rotate(1.2deg);
+  }
+  to {
+    transform: rotate(-2.4deg);
+  }
+}
+
+.cover__dino-tail {
+  transform-box: view-box;
+  transform-origin: 266px 108px;
+  animation: cover-dino-tail 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-dino-tail {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+
+/* 가끔 눈을 깜빡인다 */
+.cover__dino-eye {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cover-dino-blink 5.2s infinite;
+}
+
+@keyframes cover-dino-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* 화산 연기는 천천히 피어올라 바람에 밀린다 */
+.cover__dino-smoke {
+  animation: cover-dino-smoke 6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-dino-smoke {
+  from {
+    transform: translate(2px, 2px);
+    opacity: 0.85;
+  }
+  to {
+    transform: translate(-3px, -3px);
+    opacity: 1;
+  }
+}
+
+.cover__dino-lava {
+  animation: cover-dino-lava 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-dino-lava {
+  from {
+    opacity: 0.55;
+  }
+}
+
+.cover__dino-birds {
+  animation: cover-dino-birds 5s ease-in-out infinite alternate;
+}
+
+@keyframes cover-dino-birds {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-6px, -2px);
+  }
+}

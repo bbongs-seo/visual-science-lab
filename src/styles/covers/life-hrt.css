@@ -1,0 +1,82 @@
+/* heart 표지: 심장이 「쿵-쾅」 두 번씩 뛰고, 심전도 빛이 지나가고, 피 알갱이가 떠다닌다 */
+
+.cover.cover--heart {
+  background: #220d2c;
+}
+
+.cover__hrt-beat {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: cover-hrt-beat 0.9s ease-out infinite;
+}
+
+@keyframes cover-hrt-beat {
+  8% {
+    transform: scale(1.06);
+  }
+  16% {
+    transform: scale(0.99);
+  }
+  26% {
+    transform: scale(1.035);
+  }
+  40%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+.cover__hrt-halo {
+  animation: cover-hrt-halo 0.9s ease-out infinite;
+}
+
+@keyframes cover-hrt-halo {
+  8% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    opacity: 0.7;
+  }
+}
+
+/* 밝은 빛 한 조각(16)이 선을 따라 지나간다. 멈춘 화면에서는 오른쪽 박동 위에 머문다 */
+.cover__hrt-sweep {
+  stroke-dasharray: 16 100;
+  stroke-dashoffset: -76;
+  animation: cover-hrt-sweep 2.7s linear infinite;
+}
+
+@keyframes cover-hrt-sweep {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+.cover__hrt-drift {
+  animation: cover-hrt-drift 5s ease-in-out infinite alternate;
+}
+
+.cover__hrt-drift--near {
+  animation-duration: 3.6s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes cover-hrt-drift {
+  to {
+    transform: translate(5px, -3px);
+  }
+}
+
+.cover__hrt-label {
+  fill: #ffe4ea;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: #1a0716;
+  stroke-width: 3px;
+}
