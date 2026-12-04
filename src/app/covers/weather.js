@@ -488,6 +488,111 @@ function lightningCover() {
     </div>`;
 }
 
+/* 태풍 표지: 눈의 자리와 나선 팔 */
+const TYP = { x: 186, y: 100 };
+const TYP_ARMS = [0.35, 0.35 + (Math.PI * 2) / 3, 0.35 + (Math.PI * 4) / 3];
+
+/** 나선 위 한 점: 바깥으로 갈수록 시계 방향으로 감긴다 (안으로 들어가는 바람은 시계 반대 방향) */
+const typAt = (a0, t, dx = 0, dy = 0) => {
+  const r = 18 * Math.exp(0.29 * t);
+  return [TYP.x + dx + r * Math.cos(a0 + t), TYP.y + dy + r * Math.sin(a0 + t)];
+};
+
+/** 끝으로 갈수록 가늘어지는 나선 팔 하나 (닫힌 띠) */
+function typArm(a0, length, width, dx = 0, dy = 0) {
+  const side = (sign) =>
+    Array.from({ length: 41 }, (_, i) => {
+      const t = (i / 40) * length;
+      const [x, y] = typAt(a0, t, dx, dy);
+      const u = t / length;
+      const w = width * Math.sin(Math.PI * (0.1 + 0.9 * u)) ** 0.6 * (0.6 + u); // 안쪽 끝은 가운데 구름에 묻히고 바깥 끝은 가늘게
+      const a = a0 + t + Math.PI / 2;
+      return `${(x + Math.cos(a) * w * sign).toFixed(1)} ${(y + Math.sin(a) * w * sign).toFixed(1)}`;
+    });
+  return `M ${side(1).join(" L ")} L ${side(-1).reverse().join(" L ")} Z`;
+}
+
+/** 나선 팔 위 구름 덩이와 결: 고정된 씨앗으로 매번 같은 자리 */
+function typPuffs(seed) {
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  return TYP_ARMS.map((a0) =>
+    Array.from({ length: 22 }, (_, i) => {
+      const t = 0.3 + (i / 22) * 4.6 + random() * 0.15;
+      const [x, y] = typAt(a0, t, (random() - 0.5) * 6, (random() - 0.5) * 6);
+      const r = 5 + t * 2.4 + random() * 3;
+      return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${r.toFixed(1)}" ry="${(r * 0.7).toFixed(1)}" transform="rotate(${(((a0 + t) * 180) / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" opacity="${(0.35 + random() * 0.45).toFixed(2)}"/>`;
+    }).join("")
+  ).join("");
+}
+
+/** 나선 팔을 따라 흐르는 가는 결 (위성 사진의 줄무늬 구름) */
+const typStreaks = () =>
+  TYP_ARMS.flatMap((a0) =>
+    [-0.25, 0.2].map((shift) => {
+      const pts = Array.from({ length: 24 }, (_, i) => typAt(a0 + shift, 0.6 + (i / 23) * 3.6).map((v) => v.toFixed(1)).join(" "));
+      return `<path d="M ${pts.join(" L ")}"/>`;
+    })
+  ).join("");
+
+/** 태풍: 우주에서 내려다본 따뜻한 바다 위 거대한 소용돌이 구름. 나선 팔이 시계 반대 방향으로 천천히 돌고, 한가운데 눈은 맑게 뚫려 바다가 보인다 */
+function typhoonCover() {
+  const { x, y } = TYP;
+  const arms = (dx, dy) => TYP_ARMS.map((a0, i) => `<path d="${typArm(a0, 5.3 - i * 0.35, 19 + i * 2, dx, dy)}"/>`).join("");
+  const body = (dx, dy) => `${arms(dx, dy)}<circle cx="${x + dx}" cy="${y + dy}" r="46"/>`;
+  // 멀리 바다 위에 흩어진 엷은 구름 덩이 (태풍만큼 크지 않아 흐릿하다)
+  const patches = [[34, 44, 22, 9, -18], [52, 128, 16, 6, 24], [318, 46, 20, 7, 30], [330, 150, 24, 8, -14], [286, 176, 16, 5, 8], [96, 178, 14, 4, -6]]
+    .map(([px, py, rx, ry, deg]) => `<ellipse cx="${px}" cy="${py}" rx="${rx}" ry="${ry}" transform="rotate(${deg} ${px} ${py})"/>`)
+    .join("");
+  return `
+    <div class="cover cover--typhoon" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="typ-sea" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#2a86c4"/><stop offset="0.5" stop-color="#14609e"/><stop offset="1" stop-color="#0a3c70"/></linearGradient>
+          <radialGradient id="typ-glint" gradientUnits="userSpaceOnUse" cx="46" cy="34" r="130"><stop offset="0" stop-color="#c8ecff" stop-opacity="0.55"/><stop offset="0.35" stop-color="#7cc4f0" stop-opacity="0.22"/><stop offset="1" stop-color="#4a9ad8" stop-opacity="0"/></radialGradient>
+          <radialGradient id="typ-warm" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y + 20}" r="170"><stop offset="0" stop-color="#20b6c0" stop-opacity="0.4"/><stop offset="1" stop-color="#20b6c0" stop-opacity="0"/></radialGradient>
+          <radialGradient id="typ-cdo" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="52"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#f6f9fd"/><stop offset="0.82" stop-color="#e4ecf6" stop-opacity="0.8"/><stop offset="1" stop-color="#e4ecf6" stop-opacity="0"/></radialGradient>
+          <radialGradient id="typ-puff"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#f4f8fc" stop-opacity="0.75"/><stop offset="1" stop-color="#e2eaf4" stop-opacity="0"/></radialGradient>
+          <linearGradient id="typ-light" gradientUnits="userSpaceOnUse" x1="${x - 70}" y1="${y - 70}" x2="${x + 70}" y2="${y + 70}"><stop offset="0" stop-color="#fffdf4" stop-opacity="0.5"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#1c3c66" stop-opacity="0.55"/></linearGradient>
+          <radialGradient id="typ-eye" gradientUnits="userSpaceOnUse" cx="${x + 1}" cy="${y + 1}" r="9"><stop offset="0" stop-color="#0c4a84"/><stop offset="0.6" stop-color="#1a5e98"/><stop offset="1" stop-color="#7f9cbc"/></radialGradient>
+          <filter id="typ-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+          <filter id="typ-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4.5"/></filter>
+          <mask id="typ-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="190"><g class="cover__typ-spin" fill="#fff" filter="url(#typ-soft)">${body(0, 0)}</g></mask>
+        </defs>
+        <rect width="360" height="190" fill="url(#typ-sea)"/>
+        <rect width="360" height="190" fill="url(#typ-warm)"/>
+        <rect width="360" height="190" fill="url(#typ-glint)"/>
+        <g fill="#eaf4ff" opacity="0.28" filter="url(#typ-blur)">${patches}</g>
+        <!-- 우주와 맞닿은 지구 가장자리: 엷은 공기층이 푸르게 빛난다 -->
+        <path d="M 0 0 H 360 V 9 Q 180 -7 0 9 Z" fill="#02050f"/>
+        <path d="M 0 9 Q 180 -7 360 9" fill="none" stroke="#7cc8ff" stroke-width="8" stroke-opacity="0.22"/>
+        <path d="M 0 9 Q 180 -7 360 9" fill="none" stroke="#d6f0ff" stroke-width="1.4" stroke-opacity="0.8"/>
+        <!-- 구름 그림자: 해가 왼쪽 위에 있어 오른쪽 아래 바다에 진다 -->
+        <g class="cover__typ-spin cover__typ-spin--shadow" fill="#03203f" opacity="0.5" filter="url(#typ-blur)">${body(6, 7)}</g>
+        <!-- 시계 반대 방향으로 천천히 도는 나선 팔과 짙은 가운데 구름 -->
+        <g class="cover__typ-spin">
+          <g fill="#f2f6fb" filter="url(#typ-soft)">${arms(0, 0)}</g>
+          <g fill="url(#typ-puff)">${typPuffs(7)}</g>
+          <g fill="none" stroke="#9fb4ce" stroke-width="1" stroke-linecap="round" opacity="0.3">${typStreaks()}</g>
+          <circle cx="${x}" cy="${y}" r="52" fill="url(#typ-cdo)"/>
+          <g fill="none" stroke="#b4c4da" stroke-width="1.2" stroke-linecap="round" opacity="0.4">
+            ${TYP_ARMS.map((a0) => `<path d="M ${Array.from({ length: 12 }, (_, i) => typAt(a0 + 1.2, -0.3 + i * 0.17).map((v) => v.toFixed(1)).join(" ")).join(" L ")}"/>`).join("")}
+          </g>
+        </g>
+        <!-- 빛과 그늘: 구름 모양으로만 칠해 해 쪽은 밝고 반대쪽은 어둡다 (빛은 돌지 않는다) -->
+        <rect width="360" height="190" fill="url(#typ-light)" mask="url(#typ-mask)"/>
+        <!-- 태풍의 눈: 맑게 뚫려 바다가 보이고, 햇빛 받은 안쪽 벽이 오른쪽 아래에서 빛난다 -->
+        <circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.85" filter="url(#typ-soft)"/>
+        <circle cx="${x}" cy="${y}" r="8.4" fill="url(#typ-eye)"/>
+        <path d="M ${x + 7.2} ${y - 3.4} A 8 8 0 0 1 ${x - 3.9} ${y + 7}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/>
+        <path d="M ${x - 7.2} ${y + 3.3} A 8 8 0 0 1 ${x + 3.7} ${y - 7.1}" fill="none" stroke="#06223f" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
+        <path d="M ${x + 10} ${y - 8} L ${x + 46} ${y - 46} H ${x + 62}" fill="none" stroke="#fff" stroke-width="1.2" stroke-opacity="0.9"/>
+        <circle cx="${x + 10}" cy="${y - 8}" r="1.7" fill="#fff"/>
+        <text x="${x + 66}" y="${y - 42}" class="cover__typ-label">태풍의 눈</text>
+        <text x="30" y="170" class="cover__typ-label cover__typ-label--sea">따뜻한 바다 28°C</text>
+      </svg>
+    </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   water: waterCover,
@@ -495,4 +600,5 @@ export const covers = {
   heat: heatCover,
   balloon: balloonCover,
   lightning: lightningCover,
+  typhoon: typhoonCover,
 };

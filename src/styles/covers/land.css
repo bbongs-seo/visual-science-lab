@@ -292,3 +292,35 @@
     stroke-dashoffset: -12;
   }
 }
+
+/* 자수정 정동: 결정 끝이 반짝이고, 안쪽 빛이 천천히 숨 쉰다 */
+.cover.cover--crystal {
+  background: #0c0718;
+}
+
+.cover__cry-spark {
+  animation: cover-cry-spark 2.8s ease-in-out infinite;
+}
+
+@keyframes cover-cry-spark {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.4) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+.cover__cry-core,
+.cover__cry-halo {
+  animation: cover-cry-glow 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-cry-glow {
+  to {
+    opacity: 0.6;
+  }
+}

@@ -386,6 +386,136 @@ function auroraCover() {
   </div>`;
 }
 
+/* ---- 달 구덩이: 낮은 햇빛에 긴 그림자가 진 달 들판 한가운데에 돌이 부딪쳐 번쩍이고 흙이 원뿔처럼 튀어 오른다 ---- */
+
+const CRT_HERO = { cx: 186, cy: 142, rx: 52 };
+// 멀리 있는 구덩이일수록 비스듬히 보여 납작하다
+const crtSquash = (cy) => 0.2 + (0.32 * (cy - 98)) / 92;
+const crtRandom = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+/** 구덩이 하나: 해가 왼쪽에서 낮게 비춰 왼쪽 안벽은 그늘, 오른쪽 안벽은 밝고, 오른쪽 둑 너머로 그림자가 길게 진다 */
+function crtCrater([cx, cy, rx], i) {
+  const ry = rx * crtSquash(cy);
+  return `
+    <ellipse cx="${cx + rx * 0.55}" cy="${cy + ry * 0.1}" rx="${rx * 1.2}" ry="${ry * 0.95}" fill="#050608" opacity="0.32"/>
+    <ellipse cx="${cx - rx * 0.05}" cy="${cy - ry * 0.1}" rx="${rx * 1.12}" ry="${ry * 1.22}" fill="url(#crt-rim)"/>
+    <clipPath id="crt-bowl${i}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#crt-bowl)"/>
+    <ellipse clip-path="url(#crt-bowl${i})" cx="${cx - rx * 0.86}" cy="${cy - ry * 0.12}" rx="${rx * 1.05}" ry="${ry * 1.1}" fill="#0c0d10" opacity="0.8"/>`;
+}
+
+/** 튀어 오른 흙 알갱이: 구덩이 둘레에서 비스듬히 벌어지는 원뿔(흙 커튼) 겉면에 흩어져 있다 */
+function crtEjecta(top, count) {
+  const random = crtRandom(7);
+  const { cx, cy, rx } = CRT_HERO;
+  const squash = crtSquash(cy);
+  return Array.from({ length: count }, () => {
+    const a = random() * Math.PI * 2;
+    const t = random() ** 0.9;
+    const r = rx * 0.96 + (top.rx - rx * 0.96) * t + (random() - 0.5) * 8;
+    const x = cx + Math.cos(a) * r;
+    const y = cy - (cy - top.y) * t + Math.sin(a) * r * squash;
+    const front = Math.sin(a) > 0;
+    const lit = Math.cos(a) < 0.3; // 해가 있는 왼쪽 알갱이가 더 밝다
+    const o = (0.45 + 0.5 * (1 - t)) * (front ? 1 : 0.6);
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.6 + random() * 1.2 * (1 - 0.4 * t)).toFixed(2)}" fill="${lit ? "#f6f1e6" : "#aaa59b"}" opacity="${o.toFixed(2)}"/>`;
+  }).join("");
+}
+
+/** 밝은 줄무늬(광조): 둑에서 바깥으로 갈수록 가늘어지는 쐐기. 납작한 땅에 그리려고 세로로 눌러 놓는다 */
+function crtRays(rx) {
+  const random = crtRandom(19);
+  return Array.from({ length: 16 }, (_, i) => {
+    const a = ((i / 16) * 360 + random() * 16) * (Math.PI / 180);
+    const len = rx * (1.8 + random() * (i % 3 ? 1.2 : 2.6));
+    const w = 0.05 + random() * 0.05;
+    const p = (r, da) => `${(Math.cos(a + da) * r).toFixed(1)} ${(Math.sin(a + da) * r).toFixed(1)}`;
+    return `<path d="M ${p(rx * 1.05, -w)} L ${p(len, 0)} L ${p(rx * 1.05, w)} Z"/>`;
+  }).join("");
+}
+
+function craterCover() {
+  const { cx, cy, rx } = CRT_HERO;
+  const ry = rx * crtSquash(cy);
+  const top = { y: cy - 66, rx: rx * 1.9 };
+  const veil = `M ${cx - rx * 0.96} ${cy} L ${cx - top.rx} ${top.y} L ${cx + top.rx} ${top.y} L ${cx + rx * 0.96} ${cy} A ${rx * 0.96} ${ry * 0.96} 0 0 1 ${cx - rx * 0.96} ${cy} Z`;
+  const ground = "M -10 106 Q 180 90 370 106 L 370 200 L -10 200 Z";
+  return `
+  <div class="cover cover--crater" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="crt-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#010207"/><stop offset="1" stop-color="#060914"/>
+        </linearGradient>
+        <linearGradient id="crt-ground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#5f5c58"/><stop offset="0.3" stop-color="#77736d"/><stop offset="1" stop-color="#3a3937"/>
+        </linearGradient>
+        <linearGradient id="crt-sunside" x1="0" x2="1">
+          <stop offset="0" stop-color="#fff0d2" stop-opacity="0.32"/><stop offset="0.4" stop-color="#fff0d2" stop-opacity="0"/><stop offset="1" stop-color="#030406" stop-opacity="0.45"/>
+        </linearGradient>
+        <linearGradient id="crt-bowl" x1="0" x2="1">
+          <stop offset="0" stop-color="#2a2927"/><stop offset="0.55" stop-color="#77726b"/><stop offset="1" stop-color="#ece6da"/>
+        </linearGradient>
+        <linearGradient id="crt-rim" x1="0" x2="1">
+          <stop offset="0" stop-color="#d8d1c3"/><stop offset="0.45" stop-color="#8c877f"/><stop offset="1" stop-color="#4a4845"/>
+        </linearGradient>
+        <radialGradient id="crt-blanket">
+          <stop offset="0.35" stop-color="#f3eee2" stop-opacity="0.62"/><stop offset="0.62" stop-color="#e6e0d2" stop-opacity="0.22"/><stop offset="1" stop-color="#e6e0d2" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="crt-ray-fade" cx="0" cy="0" r="${rx * 4.5}" gradientUnits="userSpaceOnUse">
+          <stop offset="0.2" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+        </radialGradient>
+        <mask id="crt-ray-mask"><circle r="${rx * 5}" fill="url(#crt-ray-fade)"/></mask>
+        <linearGradient id="crt-veil" x1="0" y1="${cy}" x2="0" y2="${top.y}" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#fbf5e8" stop-opacity="0.9"/><stop offset="0.4" stop-color="#ddd6c8" stop-opacity="0.45"/><stop offset="1" stop-color="#ddd6c8" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="crt-flash">
+          <stop offset="0" stop-color="#fffdf4"/><stop offset="0.16" stop-color="#fff3c4" stop-opacity="0.95"/>
+          <stop offset="0.42" stop-color="#ffc56a" stop-opacity="0.38"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="crt-glow">
+          <stop offset="0" stop-color="#ffd58a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffb24a" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="crt-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+        <filter id="crt-ray-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter>
+        <clipPath id="crt-ground-clip"><path d="${ground}"/></clipPath>
+      </defs>
+      <rect width="360" height="190" fill="url(#crt-sky)"/>
+      ${coverStars(53, 70, [0, 360, 0, 96])}
+      ${earth("crt-e-", { cx: 300, cy: 40, r: 16 })}
+      <text class="cover__crt-label" x="300" y="74" text-anchor="middle">지구</text>
+
+      <path d="${ground}" fill="url(#crt-ground)"/>
+      <g clip-path="url(#crt-ground-clip)">
+        <g transform="translate(0 92) scale(1 0.32)" opacity="0.5">
+          <image href="${textureHref("moon.webp")}" x="-200" y="0" width="760" height="320" preserveAspectRatio="none"/>
+        </g>
+        <path d="${ground}" fill="url(#crt-sunside)"/>
+        ${[[300, 103, 9], [228, 99, 5], [52, 112, 22], [118, 105, 11], [262, 112, 18], [338, 125, 24], [30, 156, 26], [326, 174, 28], [100, 181, 14]].map(crtCrater).join("")}
+        <ellipse cx="${cx}" cy="${cy}" rx="${rx * 2.2}" ry="${ry * 2.5}" fill="url(#crt-blanket)"/>
+        <g transform="translate(${cx} ${cy}) scale(1 ${(ry / rx).toFixed(3)})" mask="url(#crt-ray-mask)" fill="#f1ece0" opacity="0.55" filter="url(#crt-ray-blur)">${crtRays(rx)}</g>
+        <ellipse cx="${cx}" cy="${cy}" rx="${rx * 2.6}" ry="${ry * 2.4}" fill="url(#crt-glow)" class="cover__crt-glow"/>
+      </g>
+
+      <!-- 새 구덩이: 오른쪽 둑 그림자, 둑, 그늘진 왼쪽 안벽 -->
+      <ellipse cx="${cx + rx * 0.5}" cy="${cy + 2}" rx="${rx * 1.15}" ry="${ry * 0.95}" fill="#050608" opacity="0.3"/>
+      <ellipse cx="${cx - 2}" cy="${cy - 1.5}" rx="${rx * 1.1}" ry="${ry * 1.22}" fill="url(#crt-rim)"/>
+      <clipPath id="crt-hero-bowl"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath>
+      <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#crt-bowl)"/>
+      <ellipse clip-path="url(#crt-hero-bowl)" cx="${cx - rx * 0.8}" cy="${cy - 3}" rx="${rx}" ry="${ry * 1.1}" fill="#08090c" opacity="0.85"/>
+      <ellipse clip-path="url(#crt-hero-bowl)" cx="${cx}" cy="${cy + 2}" rx="${rx * 0.9}" ry="${ry * 0.9}" fill="#ffd27a" opacity="0.3"/>
+
+      <!-- 부딪친 순간: 번쩍이는 빛과 원뿔처럼 벌어지며 솟는 흙 커튼 -->
+      <g class="cover__crt-plume">
+        <path d="${veil}" fill="url(#crt-veil)" filter="url(#crt-soft)"/>
+        <path d="M ${cx - rx * 0.96} ${cy} L ${cx - top.rx} ${top.y} M ${cx + rx * 0.96} ${cy} L ${cx + top.rx} ${top.y}" stroke="url(#crt-veil)" stroke-width="2.4" filter="url(#crt-ray-blur)"/>
+        <g class="cover__crt-grains">${crtEjecta(top, 220)}</g>
+      </g>
+      <circle class="cover__crt-flash" cx="${cx}" cy="${cy - 4}" r="40" fill="url(#crt-flash)"/>
+    </svg>
+  </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   phases: phasesCover,
@@ -393,4 +523,5 @@ export const covers = {
   stars: starsCover,
   space: spaceCover,
   aurora: auroraCover,
+  crater: craterCover,
 };

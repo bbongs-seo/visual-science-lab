@@ -457,3 +457,36 @@
     opacity: 0;
   }
 }
+
+/* 태풍: 나선 구름(과 그 그림자)이 시계 반대 방향으로 천천히 돈다. 눈과 빛·그늘은 제자리 */
+.cover.cover--typhoon {
+  background: #0b3f74;
+}
+
+.cover__typ-spin {
+  transform-origin: 186px 100px;
+  animation: cover-typ-spin 60s linear infinite;
+}
+
+.cover__typ-spin--shadow {
+  transform-origin: 192px 107px;
+}
+
+@keyframes cover-typ-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.cover__typ-label {
+  font-size: 13px;
+  font-weight: 800;
+  fill: #ffffff;
+  paint-order: stroke;
+  stroke: #062a52;
+  stroke-width: 3px;
+}
+
+.cover__typ-label--sea {
+  fill: #9ff0e6;
+}

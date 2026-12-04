@@ -1,6 +1,7 @@
 /* 「빛과 파동 · 일상 속 물리」 묶음 레슨들의 카드 표지 (SVG). 묶음 카드 표지는 묶음 안 첫 레슨의 표지를 쓴다 */
 
 import { createAirfoil } from "../../shared/flow.js";
+import { magnetField } from "../../shared/magnet.js";
 import { coverStars } from "./shared.js";
 import "../../styles/covers/physics.css";
 
@@ -545,8 +546,152 @@ function coasterCover() {
     </div>`;
 }
 
+/* 전자석: 따뜻한 작업등 아래 종이 위에 놓인 구리 코일. 철가루가 N극에서 S극으로 휘어 도는 자기력선을 그리고,
+   클립이 못 끝으로 끌려와 매달린다. 자기력선과 나침반 바늘 방향은 레슨과 같은 두 극 모형(magnetField)으로 계산한다 */
+const MAG_C = { x: 180, y: 92 }; // 코일 가운데
+const MAG_S = 44; // 레슨 좌표 1 = 표지 44
+const MAG_HALF = 1.75;
+const MAG_ZOOM = 1.12; // 자석·철가루·클립을 가운데에서 이만큼 키워 그린다 (나침반은 키우지 않고 제자리에)
+const magXY = (x, z) => `${(MAG_C.x + x * MAG_S).toFixed(1)} ${(MAG_C.y + z * MAG_S).toFixed(1)}`;
+
+/** N극(오른쪽) 둘레 a 각도에서 출발해 자기장을 따라 S극까지 그은 선 (종이에서 살짝 위에 뜬 자석) */
+function magFieldLine(a) {
+  const field = { x: 0, y: 0, z: 0 };
+  let [x, z] = [MAG_HALF + Math.cos(a) * 0.28, Math.sin(a) * 0.28];
+  const points = [magXY(x, z)];
+  for (let n = 0; n < 400; n += 1) {
+    magnetField(x, -0.3, z, MAG_HALF, 1, field);
+    const len = Math.hypot(field.x, field.z);
+    x += (field.x / len) * 0.06;
+    z += (field.z / len) * 0.06;
+    if (Math.abs(x) > 4.4 || Math.abs(z) > 2.4 || Math.hypot(x + MAG_HALF, z) < 0.3) break;
+    if (n % 2) points.push(magXY(x, z));
+  }
+  return `M ${points.join(" L ")}`;
+}
+
+/** 나침반 하나: 바늘 N극(빨강)이 그 자리 자기장 방향을 가리킨다 */
+function magCompass(cx, cy, i) {
+  const field = magnetField((cx - MAG_C.x) / MAG_S / MAG_ZOOM, -0.3, (cy - MAG_C.y) / MAG_S / MAG_ZOOM, MAG_HALF, 1);
+  const deg = ((Math.atan2(field.z, field.x) * 180) / Math.PI).toFixed(1);
+  const ticks = [0, 90, 180, 270].map((t) => `<line x1="9.5" y1="0" x2="12" y2="0" transform="rotate(${t})"/>`).join("");
+  return `
+    <g transform="translate(${cx} ${cy})">
+      <ellipse cx="1.5" cy="3" rx="16" ry="15" fill="#2a1408" opacity="0.35" filter="url(#mag-soft)"/>
+      <circle r="15" fill="url(#mag-brass)"/>
+      <circle r="12.4" fill="#f7efdc"/>
+      <g stroke="#6a5236" stroke-width="1.2">${ticks}</g>
+      <g transform="rotate(${deg})"><g class="cover__mag-needle" style="animation-delay:${-i * 0.9}s">
+        <path d="M 0 -2.2 L 10.5 0 L 0 2.2 Z" fill="#e0322a"/>
+        <path d="M 0 -2.2 L -10.5 0 L 0 2.2 Z" fill="#c9ced8"/>
+      </g></g>
+      <circle r="1.6" fill="#8a6a2e"/>
+      <ellipse cx="-4.5" cy="-6" rx="5" ry="2.4" fill="#fff" opacity="0.45" transform="rotate(-30 -4.5 -6)"/>
+    </g>`;
+}
+
+/** 종이 클립 (끝이 원점, +y 로 22 길이) */
+const magClip = (color, transform, cls = "") => `
+  <g transform="${transform}"${cls ? ` class="${cls}"` : ""}>
+    <path d="M 2.4 7 V 17 A 2.4 2.4 0 0 0 7.2 17 V 3.6 A 3.6 3.6 0 0 0 0 3.6 V 19 A 4.4 4.4 0 0 0 8.8 19 V 7" fill="none" stroke="#1a0e06" stroke-width="2.8" stroke-linecap="round" opacity="0.35" transform="translate(1 1.2)"/>
+    <path d="M 2.4 7 V 17 A 2.4 2.4 0 0 0 7.2 17 V 3.6 A 3.6 3.6 0 0 0 0 3.6 V 19 A 4.4 4.4 0 0 0 8.8 19 V 7" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 0.2 4 V 16" stroke="#fff" stroke-width="0.7" opacity="0.6" stroke-linecap="round"/>
+  </g>`;
+
+/** 종이에 흩어진 철가루: 자리마다 그곳 자기장 방향으로 눕는다 (센 곳일수록 진하다) */
+function magFilings() {
+  let seed = 1820;
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const field = { x: 0, y: 0, z: 0 };
+  let out = "";
+  for (let n = 0; n < 220; n += 1) {
+    const [px, py] = [10 + random() * 340, 8 + random() * 174];
+    if (px > 80 && px < 284 && Math.abs(py - MAG_C.y) < 24) continue; // 자석 밑은 가려진다
+    magnetField((px - MAG_C.x) / MAG_S, -0.3, (py - MAG_C.y) / MAG_S, MAG_HALF, 1, field);
+    const strength = Math.hypot(field.x, field.z);
+    const len = 1.6 + random() * 2.2;
+    const [dx, dy] = [(field.x / strength) * len, (field.z / strength) * len];
+    out += `<line x1="${(px - dx).toFixed(1)}" y1="${(py - dy).toFixed(1)}" x2="${(px + dx).toFixed(1)}" y2="${(py + dy).toFixed(1)}" opacity="${Math.min(0.75, 0.1 + strength * 1.8).toFixed(2)}"/>`;
+  }
+  return out;
+}
+
+function magnetCover() {
+  // 위쪽 선과 아래쪽 선을 같은 각도로: 자석 몸통 쪽(뒤로 향하는 선)은 코일에 가려지니 뺀다
+  const angles = [0.22, 0.5, 0.8, 1.1, 1.42, 1.75, 2.1];
+  const lines = angles.flatMap((a, i) => [a, -a].map((s) =>
+    `<path d="${magFieldLine(s)}" style="animation-delay:${(-i * 0.37).toFixed(2)}s;opacity:${(0.95 - i * 0.07).toFixed(2)}"/>`)).join("");
+  const axisLine = `<path d="M ${magXY(MAG_HALF + 0.28, 0)} L ${magXY(4.4, 0)}"/><path d="M ${magXY(-4.4, 0)} L ${magXY(-MAG_HALF - 0.28, 0)}"/>`;
+  const coil = { x0: 124, x1: 236, half: 16 };
+  const turns = Array.from({ length: 25 }, (_, i) => {
+    const x = coil.x0 + 2 + i * ((coil.x1 - coil.x0 - 4) / 24);
+    return `<path d="M ${x.toFixed(1)} ${MAG_C.y - coil.half} q 3.2 ${coil.half} 0 ${coil.half * 2}"/>`;
+  }).join("");
+  const tip = { x: 276, y: MAG_C.y };
+  return `
+    <div class="cover cover--magnet" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="mag-paper" gradientUnits="userSpaceOnUse" cx="160" cy="70" r="250">
+            <stop offset="0" stop-color="#fff3da"/><stop offset="0.28" stop-color="#f0d09c"/><stop offset="0.56" stop-color="#9a5e30"/><stop offset="1" stop-color="#1c0d05"/>
+          </radialGradient>
+          <linearGradient id="mag-copper" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#5a220a"/><stop offset="0.22" stop-color="#d0743a"/><stop offset="0.4" stop-color="#ffd09a"/><stop offset="0.55" stop-color="#e88a48"/><stop offset="1" stop-color="#4a1a06"/>
+          </linearGradient>
+          <linearGradient id="mag-steel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4a5058"/><stop offset="0.35" stop-color="#eef2f6"/><stop offset="0.6" stop-color="#8a929c"/><stop offset="1" stop-color="#30353c"/>
+          </linearGradient>
+          <radialGradient id="mag-brass" cx="0.4" cy="0.35"><stop offset="0" stop-color="#ffe7a6"/><stop offset="0.6" stop-color="#c9a050"/><stop offset="1" stop-color="#7a5a22"/></radialGradient>
+          <radialGradient id="mag-hot" gradientUnits="userSpaceOnUse" cx="${MAG_C.x}" cy="${MAG_C.y}" r="90">
+            <stop offset="0" stop-color="#ffc070" stop-opacity="0.95"/><stop offset="0.4" stop-color="#ff8a3a" stop-opacity="0.4"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="mag-bloom" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+          <filter id="mag-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>
+          <filter id="mag-shadow" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+        </defs>
+        <rect width="360" height="190" fill="url(#mag-paper)"/>
+        <g transform="translate(${MAG_C.x} ${MAG_C.y}) scale(${MAG_ZOOM}) translate(${-MAG_C.x} ${-MAG_C.y})">
+        <g stroke="#3a281c" stroke-width="1.1" stroke-linecap="round">${magFilings()}</g>
+        <g class="cover__mag-lines" fill="none" stroke="#2e1f15" stroke-width="1.8" stroke-linecap="round">${lines}${axisLine}</g>
+        <ellipse class="cover__mag-glow" cx="${MAG_C.x}" cy="${MAG_C.y}" rx="120" ry="56" fill="url(#mag-hot)"/>
+        <path d="M 94 ${MAG_C.y + 14} H 272 L 286 ${MAG_C.y + 20} L 96 ${MAG_C.y + 30} Z" fill="#2a1206" opacity="0.45" filter="url(#mag-shadow)"/>
+        <rect class="cover__mag-glow" x="${coil.x0 - 6}" y="${MAG_C.y - coil.half - 6}" width="${coil.x1 - coil.x0 + 12}" height="${coil.half * 2 + 12}" rx="14" fill="#ff9a48" opacity="0.8" filter="url(#mag-bloom)"/>
+        <rect x="92" y="${MAG_C.y - 6}" width="168" height="12" fill="url(#mag-steel)"/>
+        <path d="M 259 ${MAG_C.y - 6} L ${tip.x} ${tip.y} L 259 ${MAG_C.y + 6} Z" fill="url(#mag-steel)"/>
+        <rect x="86" y="${MAG_C.y - 15}" width="7" height="30" rx="3" fill="url(#mag-steel)"/>
+        <rect x="${coil.x0}" y="${MAG_C.y - coil.half}" width="${coil.x1 - coil.x0}" height="${coil.half * 2}" rx="5" fill="url(#mag-copper)"/>
+        <g fill="none" stroke-linecap="round">
+          <g stroke="#5a1e06" stroke-width="1.5" opacity="0.7">${turns}</g>
+          <g stroke="#ffe1b8" stroke-width="0.8" opacity="0.55" transform="translate(1.6 -0.6)">${turns}</g>
+        </g>
+        <rect x="${coil.x0}" y="${MAG_C.y - coil.half}" width="${coil.x1 - coil.x0}" height="${coil.half * 2}" rx="5" fill="none" stroke="#3a1404" stroke-width="1" opacity="0.6"/>
+        <path d="M ${coil.x0 + 4} ${MAG_C.y - coil.half + 1} C ${coil.x0 - 14} ${MAG_C.y - 34} ${coil.x0 - 40} ${MAG_C.y - 40} ${coil.x0 - 70} ${MAG_C.y - 62}" fill="none" stroke="#c8312a" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M ${coil.x1 - 4} ${MAG_C.y + coil.half - 1} C ${coil.x1 + 6} ${MAG_C.y + 40} ${coil.x1 - 14} ${MAG_C.y + 64} ${coil.x1 - 50} ${MAG_C.y + 96}" fill="none" stroke="#23252c" stroke-width="2.6" stroke-linecap="round"/>
+        <g class="cover__mag-held">
+          ${magClip("#2f7bff", `translate(${tip.x - 2} ${tip.y + 1}) rotate(-37)`)}
+          ${magClip("#ffc21f", `translate(${tip.x + 11} ${tip.y + 18}) rotate(-12)`)}
+          ${magClip("#e8402f", `translate(${tip.x - 1} ${tip.y - 1}) rotate(-96)`)}
+        </g>
+        <g class="cover__mag-fly">
+          <g stroke="#fff6e4" stroke-width="1.3" stroke-linecap="round" opacity="0.8">
+            <line x1="310" y1="155" x2="320" y2="165"/><line x1="318" y1="148" x2="327" y2="156"/>
+          </g>
+          ${magClip("#2fbf5a", "translate(306 150) rotate(136)")}
+        </g>
+        <g class="cover__mag-label" font-size="12" font-weight="800" text-anchor="middle">
+          <circle cx="270" cy="66" r="10" fill="#e0322a"/><text x="270" y="70.5" fill="#fff">N</text>
+          <circle cx="96" cy="66" r="10" fill="#2f6dff"/><text x="96" y="70.5" fill="#fff">S</text>
+        </g>
+        </g>
+        ${magCompass(50, 152, 0)}
+        ${magCompass(312, 36, 1)}
+      </svg>
+    </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
+  magnet: magnetCover,
   wing: wingCover,
   shadow: shadowCover,
   sound: soundCover,

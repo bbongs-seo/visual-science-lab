@@ -511,6 +511,131 @@ function platesCover() {
   </div>`;
 }
 
+/* 자수정 정동: 반으로 쪼갠 돌 속에 보라색 결정이 안쪽을 향해 빽빽하게 자랐다.
+   단면은 비스듬히 본 타원이라 단위 원 좌표(u, v)로 결정을 만든 뒤 기울어진 타원으로 옮긴다 */
+const CRY = { x: 182, y: 92, rx: 90, ry: 66, tilt: -8 };
+const CRY_LIGHT = [-0.6, -0.8]; // 빛은 왼쪽 위에서
+
+function crystalCover() {
+  let seed = 4242;
+  const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const between = (a, b) => a + rand() * (b - a);
+  const { x: cx, y: cy, rx, ry } = CRY;
+  const t = (CRY.tilt * Math.PI) / 180;
+  const at = (u, v) => [cx + u * rx * Math.cos(t) - v * ry * Math.sin(t), cy + u * rx * Math.sin(t) + v * ry * Math.cos(t)];
+  const pt = ([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`;
+  const poly = (pts, fill, extra = "") => `<path d="M ${pts.map(pt).join(" L ")} Z" fill="${fill}"${extra}/>`;
+  /** 단면 둘레를 닮은 울퉁불퉁한 고리. dy 만큼 아래로 내리면 돌의 두께(옆면)가 된다 */
+  const radius = (a, k, rough) => k * (1 + rough * (0.5 * Math.sin(a * 3 + 1.3) + 0.35 * Math.sin(a * 7 + 0.4) + 0.25 * Math.sin(a * 13 + 2.1) + 0.15 * Math.sin(a * 23)));
+  const blob = (k, rough, dy = 0) =>
+    Array.from({ length: 48 }, (_, i) => {
+      const a = (i / 48) * Math.PI * 2;
+      const r = radius(a, k, rough);
+      const [px, py] = at(Math.cos(a) * r, Math.sin(a) * r);
+      return [px, py + dy];
+    });
+  /** 화면에서 이 방향이 빛을 받는 쪽인가 */
+  const lit = (nu, nv) => {
+    const [ax, ay] = at(nu, nv);
+    return (ax - cx) * CRY_LIGHT[0] + (ay - cy) * CRY_LIGHT[1] > 0;
+  };
+
+  /** 벽에서 가운데를 향해 자란 결정 하나: 육각기둥 두 면 + 뾰족한 끝 두 면 */
+  const crystal = (angle, base, length, width, shades, shine) => {
+    const bend = angle + between(-0.14, 0.14);
+    const [du, dv] = [-Math.cos(bend), -Math.sin(bend)];
+    const [nu, nv] = [-dv, du];
+    const B = [Math.cos(angle) * base, Math.sin(angle) * base];
+    const along = (k, side) => [B[0] + du * length * k + nu * width * side, B[1] + dv * length * k + nv * width * side];
+    const [BL, BM, BR, SL, SM, SR, T] = [along(0, -1), along(0, 0), along(0, 1), along(0.66, -1), along(0.66, 0), along(0.66, 1), along(1, 0)].map(([u, v]) => at(u, v));
+    const leftLit = lit(-nu, -nv);
+    const [bodyL, bodyR, tipL, tipR] = leftLit ? shades : [shades[1], shades[0], shades[3], shades[2]];
+    const edge = shine ? `<path d="M ${pt(leftLit ? SL : SR)} L ${pt(T)}" stroke="#fff" stroke-width="0.9" stroke-opacity="0.75" stroke-linecap="round"/>` : "";
+    return poly([BL, BM, SM, SL], bodyL) + poly([BM, BR, SR, SM], bodyR) + poly([SL, SM, T], tipL) + poly([SM, SR, T], tipR) + edge;
+  };
+
+  /** 동굴 안쪽 벽(멀리 있는 결정): 끝이 이쪽을 향해 육각형 꽃처럼 보인다 */
+  const tipOn = (u, v, r, light, dark) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const a0 = (i / 6) * Math.PI * 2 + 0.3;
+      const a1 = a0 + Math.PI / 3;
+      const mid = (a0 + a1) / 2;
+      return poly([at(u, v), at(u + r * Math.cos(a0), v + r * Math.sin(a0)), at(u + r * Math.cos(a1), v + r * Math.sin(a1))], lit(Math.cos(mid), Math.sin(mid)) ? light : dark);
+    }).join("");
+
+  const rows = [
+    // [개수, 벽에서 시작하는 반지름, 길이, 굵기, 색(밝은 기둥, 어두운 기둥, 밝은 끝, 어두운 끝)]
+    [11, 0.55, [0.16, 0.26], [0.06, 0.085], ["#7c49c4", "#2f1060", "#a477e6", "#3c1474"]],
+    [15, 0.77, [0.2, 0.34], [0.07, 0.1], ["#9a62e0", "#40177e", "#c9a2ff", "#5a24a6"]],
+    [19, 0.97, [0.24, 0.46], [0.08, 0.12], ["#c8a6f4", "#5d2aa8", "#f1e2ff", "#7a3cc8"]],
+  ];
+  const sparks = [];
+  const crystals = rows
+    .map(([n, base, len, wid, shades], row) =>
+      Array.from({ length: n }, (_, i) => {
+        const angle = ((i + row * 0.37 + between(-0.35, 0.35)) / n) * Math.PI * 2;
+        const length = between(...len);
+        const shine = row === 2 && rand() < 0.45;
+        if (row === 2 && i % 5 === 2) {
+          const tipR = base - length;
+          sparks.push(at(Math.cos(angle) * tipR, Math.sin(angle) * tipR));
+        }
+        return crystal(angle, base, length, between(...wid), shades, shine);
+      }).join("")
+    )
+    .join("");
+  const center = [[0, 0, 0.11], [0.17, -0.1, 0.085], [-0.16, 0.06, 0.09], [0.06, 0.2, 0.08], [-0.05, -0.22, 0.075], [0.24, 0.13, 0.07], [-0.26, -0.12, 0.07]]
+    .map(([u, v, r]) => tipOn(u, v, r, "#8e58d6", "#2a0c56"))
+    .join("");
+  const star = ([x, y], i) =>
+    `<path class="cover__cry-spark" style="animation-delay:${(-i * 0.7).toFixed(1)}s;transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px" d="M ${x.toFixed(1)} ${(y - 6).toFixed(1)} Q ${(x + 0.8).toFixed(1)} ${(y - 0.8).toFixed(1)} ${(x + 6).toFixed(1)} ${y.toFixed(1)} Q ${(x + 0.8).toFixed(1)} ${(y + 0.8).toFixed(1)} ${x.toFixed(1)} ${(y + 6).toFixed(1)} Q ${(x - 0.8).toFixed(1)} ${(y + 0.8).toFixed(1)} ${(x - 6).toFixed(1)} ${y.toFixed(1)} Q ${(x - 0.8).toFixed(1)} ${(y - 0.8).toFixed(1)} ${x.toFixed(1)} ${(y - 6).toFixed(1)} Z" fill="#fff"/>`;
+  // 바깥 껍질의 잔 얼룩
+  const speckles = Array.from({ length: 46 }, () => {
+    const a = rand() * Math.PI * 2;
+    const k = radius(a, between(1.17, 1.235), 0.07);
+    const [px, py] = at(Math.cos(a) * k, Math.sin(a) * k);
+    return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${between(0.5, 1.3).toFixed(2)}" fill="${rand() < 0.5 ? "#3e3028" : "#d8c6b2"}" opacity="0.6"/>`;
+  }).join("");
+  const bands = [
+    [1.25, "url(#cry-rind)"],
+    [1.15, "#6f7896"],
+    [1.1, "#eeeaf3"],
+    [1.07, "#97a3c8"],
+    [1.035, "#f4eefc"],
+  ];
+
+  return `
+  <div class="cover cover--crystal" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="cry-bg" cx="0.5" cy="0.46" r="0.75"><stop offset="0" stop-color="#2c1356"/><stop offset="0.55" stop-color="#110a26"/><stop offset="1" stop-color="#05030c"/></radialGradient>
+        <radialGradient id="cry-halo"><stop offset="0" stop-color="#a86bff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#7a3cff" stop-opacity="0.18"/><stop offset="1" stop-color="#7a3cff" stop-opacity="0"/></radialGradient>
+        <linearGradient id="cry-shell" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#6e5a4c"/><stop offset="0.6" stop-color="#3a2c25"/><stop offset="1" stop-color="#1a1310"/></linearGradient>
+        <linearGradient id="cry-rind" x1="0.1" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#b19a86"/><stop offset="1" stop-color="#5e4c40"/></linearGradient>
+        <radialGradient id="cry-cave" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#e6c8ff"/><stop offset="0.3" stop-color="#8a4ee0"/><stop offset="1" stop-color="#1c0838"/></radialGradient>
+        <radialGradient id="cry-core"><stop offset="0" stop-color="#f6e8ff" stop-opacity="0.9"/><stop offset="0.4" stop-color="#c79bff" stop-opacity="0.35"/><stop offset="1" stop-color="#9a5cff" stop-opacity="0"/></radialGradient>
+        <linearGradient id="cry-face" x1="0.15" y1="0.05" x2="0.8" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.14"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#140a1e" stop-opacity="0.5"/></linearGradient>
+        <radialGradient id="cry-floor"><stop offset="0" stop-color="#000" stop-opacity="0.7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="360" height="190" fill="url(#cry-bg)"/>
+      ${coverStars(57, 22)}
+      <ellipse class="cover__cry-halo" cx="${cx}" cy="${cy}" rx="170" ry="120" fill="url(#cry-halo)"/>
+      <ellipse cx="${cx}" cy="${cy + 86}" rx="130" ry="12" fill="url(#cry-floor)"/>
+      ${poly(blob(1.27, 0.09, 22), "url(#cry-shell)")}
+      ${bands.map(([k, fill]) => poly(blob(k, 0.07), fill)).join("")}
+      <path d="M ${blob(1.25, 0.07).slice(22, 37).map(pt).join(" L ")}" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="1.2" stroke-linecap="round"/>
+      ${speckles}
+      ${poly(blob(1.25, 0.07), "url(#cry-face)")}
+      ${poly(blob(1, 0.07), "url(#cry-cave)")}
+      ${center}
+      <ellipse class="cover__cry-core" cx="${cx}" cy="${cy}" rx="44" ry="30" fill="url(#cry-core)"/>
+      ${crystals}
+      <ellipse cx="${cx - 8}" cy="${cy - 6}" rx="64" ry="46" fill="url(#cry-core)" opacity="0.45" style="mix-blend-mode:screen"/>
+      ${sparks.map(star).join("")}
+    </svg>
+  </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   volcano: volcanoCover,
@@ -519,4 +644,5 @@ export const covers = {
   waves: wavesCover,
   river: riverCover,
   plates: platesCover,
+  crystal: crystalCover,
 };

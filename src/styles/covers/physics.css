@@ -341,3 +341,69 @@
     transform: rotate(1turn);
   }
 }
+
+/* 전자석: 철가루 줄이 N극에서 S극 쪽으로 천천히 흐르고, 코일이 달아오르듯 빛나며, 클립이 못 끝으로 끌려온다 */
+.cover__mag-lines path {
+  stroke-dasharray: 1.4 3.4;
+  animation: cover-mag-flow 2.4s linear infinite;
+}
+
+@keyframes cover-mag-flow {
+  to {
+    stroke-dashoffset: -4.8;
+  }
+}
+
+.cover__mag-glow {
+  animation: cover-mag-glow 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-mag-glow {
+  from {
+    opacity: 0.65;
+  }
+}
+
+.cover__mag-needle {
+  animation: cover-mag-needle 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-mag-needle {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+.cover__mag-fly {
+  animation: cover-mag-fly 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes cover-mag-fly {
+  from {
+    transform: translate(4px, 5px);
+  }
+  to {
+    transform: translate(-3px, -4px);
+  }
+}
+
+.cover__mag-held {
+  transform-origin: 276px 92px;
+  animation: cover-mag-sway 3s ease-in-out infinite alternate;
+}
+
+@keyframes cover-mag-sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+.cover__mag-label text {
+  font-family: var(--font-display);
+}

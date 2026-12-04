@@ -168,5 +168,7 @@ export function disposeScene(scene) {
     if (object.geometry) object.geometry.dispose();
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     materials.forEach((material) => material && material.dispose());
+    // 인스턴스 행렬 버퍼와 그림자 지도는 geometry·material 밖에 있어 따로 치운다
+    if (object.isInstancedMesh || object.isLight) object.dispose();
   });
 }

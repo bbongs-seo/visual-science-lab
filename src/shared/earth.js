@@ -149,3 +149,52 @@ export function millionYearsText(millionYears) {
   const man = (m % 100) * 100;
   return [eok ? `${eok}억` : "", man ? `${man}만` : ""].filter(Boolean).join(" ") + " 년";
 }
+
+/* ---------------------------------------------------------
+   화성암의 결정: 마그마가 식는 빠르기(cooling: 0 아주 천천히 ~ 1 아주 빨리)가 결정 크기를 정한다.
+   천천히 식으면 알갱이(원자)가 줄 설 시간이 넉넉해 몇 안 되는 결정이 크게 자라고,
+   빨리 식으면 여기저기서 한꺼번에 생긴 결정이 조금 자라다 멈춘다.
+   너무 빨리 식으면 줄을 서기 전에 굳어 결정 없는 화산 유리(흑요석)가 된다.
+   크기는 대표값: 화강암 결정은 몇 mm~2cm, 현무암 결정은 대부분 1mm보다 작다
+   --------------------------------------------------------- */
+
+export const DEEP_UNTIL = 0.4; // 이보다 천천히 식으면 땅속 깊은 곳에서 굳은 심성암
+export const GLASS_FROM = 0.85; // 이보다 빨리 식으면 유리가 섞이기 시작한다
+export const GLASS_FULL = 0.95; // 여기부터는 거의 다 유리
+export const BIGGEST_CRYSTAL_MM = 20;
+
+const clamp01 = (v) => Math.min(Math.max(v, 0), 1);
+
+/** 결정 하나의 대표 크기(mm): 가장 천천히 식으면 2cm, DEEP_UNTIL 만큼 빨라질 때마다 1/20 로 작아진다 (DEEP_UNTIL 에서 1mm) */
+export const crystalSizeMm = (cooling) => BIGGEST_CRYSTAL_MM * 0.05 ** (clamp01(cooling) / DEEP_UNTIL);
+
+/** 굳은 암석 가운데 결정이 되지 못한 유리의 비율 (0~1) */
+export const glassFraction = (cooling) => clamp01((cooling - GLASS_FROM) / (GLASS_FULL - GLASS_FROM));
+
+/** 가로세로 widthMm 인 네모난 면에 보이는 결정 수 (대략) */
+export const crystalCount = (cooling, widthMm) =>
+  Math.round((widthMm / crystalSizeMm(cooling)) ** 2 * (1 - glassFraction(cooling)));
+
+/** 중학교 1학년 화성암 분류: 결정 크기(식는 빠르기) × 색(밝은 마그마·어두운 마그마) */
+export const IGNEOUS = {
+  granite: { id: "granite", name: "화강암", group: "심성암", dark: false },
+  gabbro: { id: "gabbro", name: "반려암", group: "심성암", dark: true },
+  rhyolite: { id: "rhyolite", name: "유문암", group: "화산암", dark: false },
+  basalt: { id: "basalt", name: "현무암", group: "화산암", dark: true },
+  obsidian: { id: "obsidian", name: "흑요석", group: "화산 유리", dark: false },
+  glass: { id: "glass", name: "검은 화산 유리", group: "화산 유리", dark: true },
+};
+
+/** 식는 빠르기와 마그마 색 → 굳은 암석. 절반 넘게 유리면 유리로 친다 */
+export function igneousRock(cooling, dark) {
+  if (glassFraction(cooling) >= 0.5) return dark ? IGNEOUS.glass : IGNEOUS.obsidian;
+  if (cooling < DEEP_UNTIL) return dark ? IGNEOUS.gabbro : IGNEOUS.granite;
+  return dark ? IGNEOUS.basalt : IGNEOUS.rhyolite;
+}
+
+/** 결정 크기를 아이가 읽기 쉬운 글자로: "약 2cm", "약 3mm", "1mm보다 작아요" */
+export function crystalSizeText(mm) {
+  if (mm >= 10) return `약 ${Math.round(mm / 10)}cm`;
+  if (mm >= 1) return `약 ${Math.round(mm)}mm`;
+  return "1mm보다 작아요";
+}

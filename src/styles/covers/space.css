@@ -208,3 +208,64 @@
     opacity: 0.45;
   }
 }
+
+/* 달 구덩이: 부딪친 자리의 빛이 숨 쉬듯 번쩍이고, 튀어 오른 흙 원뿔이 천천히 부풀었다 가라앉는다 */
+.cover.cover--crater {
+  background: linear-gradient(180deg, #010207 0%, #070a16 50%, #4e4c49 100%);
+}
+
+.cover__crt-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  fill: #dfe8ff;
+  paint-order: stroke;
+  stroke: rgba(2, 4, 12, 0.8);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.cover__crt-flash {
+  transform-origin: 186px 138px;
+  animation: cover-crt-flash 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-crt-flash {
+  from {
+    transform: scale(0.8);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+.cover__crt-glow {
+  transform-origin: 186px 142px;
+  animation: cover-crt-flash 2.2s ease-in-out infinite alternate;
+}
+
+.cover__crt-plume {
+  transform-origin: 186px 142px;
+  animation: cover-crt-plume 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-crt-plume {
+  from {
+    transform: scale(0.94, 0.9);
+  }
+  to {
+    transform: scale(1.04, 1.06);
+  }
+}
+
+.cover__crt-grains {
+  animation: cover-crt-grains 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-crt-grains {
+  to {
+    transform: translateY(-3px);
+    opacity: 0.7;
+  }
+}

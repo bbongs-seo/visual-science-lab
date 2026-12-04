@@ -990,6 +990,12 @@
     width: 150px;
   }
 
+  /* 태풍: 좁은 화면에서는 강도 칸과 겹치는 글줄을 숨겨 장면을 덜 가린다 */
+  .hud--typhoon .hud__place,
+  .hud--typhoon .hud__value {
+    display: none;
+  }
+
   .hud--beach .hud__sub {
     display: none;
   }
