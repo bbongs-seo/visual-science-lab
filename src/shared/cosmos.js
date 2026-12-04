@@ -98,3 +98,60 @@ export function lightName(nm) {
   if (nm < 750) return "붉은빛";
   return "적외선";
 }
+
+/* ---------------------------------------------------------
+   별의 색과 표면 온도: 뜨거울수록 붉은색 → 노란색 → 흰색 → 파란색 (흑체 복사)
+   --------------------------------------------------------- */
+
+export const STAR_K_MIN = 3000;
+export const STAR_K_MAX = 40000;
+
+/** 막대 위치(0~1) ↔ 표면 온도(K). 곱으로 늘어나게 해 붉은 별~태양 쪽도 막대에서 넉넉히 고를 수 있다 */
+export const sliderKelvin = (v) => STAR_K_MIN * (STAR_K_MAX / STAR_K_MIN) ** v;
+export const kelvinSlider = (k) => Math.log(k / STAR_K_MIN) / Math.log(STAR_K_MAX / STAR_K_MIN);
+
+/** 빈의 변위 법칙: 가장 세게 내는 빛의 파장(nm) ≈ 2.9mm·K ÷ 온도 */
+export const peakNm = (k) => 2.898e6 / k;
+
+/** 플랑크 곡선의 모양: 파장(nm)마다 내는 빛의 세기. 가장 센 파장 = 1 */
+export function planckShape(nm, k) {
+  const b = (l) => l ** -5 / Math.expm1(1.4388e7 / (l * k)); // hc/k = 1.4388e7 nm·K
+  return b(nm) / b(peakNm(k));
+}
+
+/** 온도(K)에서 빛나는 물체의 색 [r, g, b] (0~1, sRGB). 흑체 색을 따르는 Tanner Helland 근사식 */
+export function kelvinRgb(k) {
+  const t = k / 100;
+  const r = t <= 66 ? 255 : 329.698727446 * (t - 60) ** -0.1332047592;
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * (t - 60) ** -0.0755148492;
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  return [r, g, b].map((v) => Math.min(Math.max(v, 0), 255) / 255);
+}
+
+/** 교과서의 별 색 이름과 표면 온도 경계(K) */
+const STAR_COLOR_NAMES = [
+  [3700, "붉은색"],
+  [5200, "주황색"],
+  [6000, "노란색"],
+  [7500, "황백색"],
+  [10000, "흰색"],
+  [30000, "청백색"],
+  [Infinity, "파란색"],
+];
+export const starColorName = (k) => STAR_COLOR_NAMES.find(([max]) => k < max)[1];
+
+export const NAMED_STARS = [
+  { id: "betelgeuse", name: "베텔게우스", kelvin: 3500 },
+  { id: "sun", name: "태양", kelvin: 5800 },
+  { id: "sirius", name: "시리우스", kelvin: 9900 },
+  { id: "rigel", name: "리겔", kelvin: 12000 },
+];
+
+/** 불에 달군 쇠의 색 (대장간 색 표). 온도는 섭씨(°C) */
+export function hotMetalName(c) {
+  if (c < 700) return "검붉은색";
+  if (c < 900) return "빨간색";
+  if (c < 1050) return "주황색";
+  if (c < 1250) return "노란색";
+  return "흰색";
+}

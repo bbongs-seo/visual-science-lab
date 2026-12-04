@@ -329,3 +329,26 @@ export const DESTINATIONS = [
   { id: "proxima", name: "가장 가까운 별", km: 4.0e13 },
   { id: "andromeda", name: "안드로메다 은하", km: 2.365e19 },
 ];
+
+/* ---------------- 오로라 ---------------- */
+
+/** 지구 자기장의 북극(지자기 북극, IGRF 2020 쯤). 지리상 북극에서 캐나다 쪽으로 약 9° 비켜 있다 */
+export const GEOMAGNETIC_POLE = { lat: 80.7, lon: -72.7 };
+
+/** 지자기 위도(도): 지자기 북극에서 얼마나 떨어졌는지로 잰 위도. 오로라는 이 위도를 따라 고리 모양으로 생긴다 */
+export function magneticLatitude(lat, lon) {
+  const p = GEOMAGNETIC_POLE;
+  const s = Math.sin(lat * DEG) * Math.sin(p.lat * DEG) + Math.cos(lat * DEG) * Math.cos(p.lat * DEG) * Math.cos((lon - p.lon) * DEG);
+  return Math.asin(s) / DEG;
+}
+
+/** 지자기 활동 Kp(0~9)일 때 오로라 고리의 밤쪽 가장자리가 내려오는 지자기 위도(도).
+   NOAA 표(Kp 0: 66.5°, Kp 9: 48.1°)를 직선으로 맞췄다. 폭풍이 셀수록 고리가 넓어지며 적도 쪽으로 내려온다 */
+export const auroraOvalLatitude = (kp) => 66.5 - 2.05 * Math.min(Math.max(kp, 0), 9);
+
+/** 높이(km)에 따라 빛을 내는 기체와 빛깔. 질소는 아래 테두리를 보랏빛으로, 산소는 가운데를 초록, 높은 곳을 빨강으로 물들인다 */
+export function auroraEmission(km) {
+  if (km < 100) return { gas: "질소", color: "보라", nm: 428 };
+  if (km < 240) return { gas: "산소", color: "초록", nm: 558 };
+  return { gas: "산소", color: "빨강", nm: 630 };
+}

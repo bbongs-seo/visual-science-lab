@@ -169,3 +169,42 @@
     opacity: 0.8;
   }
 }
+
+/* 오로라: 커튼이 바람에 흔들리듯 천천히 기울고, 빛줄기 무리가 서로 다른 박자로 밝아졌다 어두워진다 */
+.cover.cover--aurora {
+  background: linear-gradient(180deg, #02040f 0%, #0b2a38 65%, #2b3d5a 100%);
+}
+
+.cover__aur-sway {
+  transform-origin: 190px 128px;
+  animation: cover-aur-sway 7s ease-in-out infinite alternate;
+}
+
+@keyframes cover-aur-sway {
+  from {
+    transform: skewX(-3deg) scaleY(0.97);
+  }
+  to {
+    transform: skewX(3deg) scaleY(1.03);
+  }
+}
+
+.cover__aur-rays {
+  animation: cover-aur-flicker 2.6s ease-in-out infinite alternate;
+}
+
+.cover__aur-rays--1 {
+  animation-duration: 3.4s;
+  animation-delay: -1.2s;
+}
+
+.cover__aur-rays--2 {
+  animation-duration: 1.9s;
+  animation-delay: -0.6s;
+}
+
+@keyframes cover-aur-flicker {
+  to {
+    opacity: 0.45;
+  }
+}

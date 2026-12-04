@@ -294,10 +294,103 @@ function spaceCover(cover) {
     </div>`;
 }
 
+/* ---- 오로라: 눈 덮인 호숫가 위로 초록·빨강 커튼이 일렁인다 ---- */
+
+/** 커튼 하나: 아래 가장자리가 물결치는 선을 따라 세로 빛줄기(광선)를 촘촘히 세운다.
+   bottom(x) 는 커튼 아래 가장자리 높이, top(x) 는 빛이 닿는 높이. 빛줄기 세 무리는 서로 다른 박자로 깜박인다 */
+function auroraCurtain({ seed, from, to, bottom, top, gradient, width = 2.6 }) {
+  const phase = seed;
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const rays = [[], [], []];
+  for (let x = from; x <= to; x += width * 0.8) {
+    const y = bottom(x);
+    const h = (y - top(x)) * (0.75 + random() * 0.4);
+    const fade = Math.min(1, (x - from) / 30, (to - x) / 30);
+    const fold = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(x / 21 + phase)) ** 2; // 커튼 주름: 밝은 곳과 어두운 틈
+    const o = (0.3 + random() * 0.7) * fade * fold;
+    rays[Math.floor(random() * 3)].push(`<rect x="${x.toFixed(1)}" y="${(y - h).toFixed(1)}" width="${(width * (0.6 + random() * 0.8)).toFixed(1)}" height="${h.toFixed(1)}" opacity="${o.toFixed(2)}"/>`);
+  }
+  return rays.map((group, i) => `<g class="cover__aur-rays cover__aur-rays--${i}" fill="url(#${gradient})">${group.join("")}</g>`).join("");
+}
+
+function auroraCover() {
+  const front = auroraCurtain({
+    seed: 11,
+    from: -10,
+    to: 370,
+    bottom: (x) => 113 - 44 * ((x - 196) / 200) ** 2 + 3.5 * Math.sin(x / 11),
+    top: (x) => 113 - 44 * ((x - 196) / 200) ** 2 - 78 - 14 * Math.sin(x / 37),
+    gradient: "aur-ray",
+  });
+  const back = auroraCurtain({
+    seed: 29,
+    from: 30,
+    to: 345,
+    bottom: (x) => 64 + 9 * Math.sin(x / 52 + 2) + 2.5 * Math.sin(x / 8),
+    top: (x) => 6 + 6 * Math.sin(x / 47),
+    gradient: "aur-ray-high",
+    width: 2.2,
+  });
+  const pine = (x, y, s) =>
+    `<path d="M ${x} ${y - 30 * s} L ${x - 5 * s} ${y - 18 * s} L ${x - 2.5 * s} ${y - 18 * s} L ${x - 8 * s} ${y - 8 * s} L ${x - 3 * s} ${y - 8 * s} L ${x - 10 * s} ${y} L ${x + 10 * s} ${y} L ${x + 3 * s} ${y - 8 * s} L ${x + 8 * s} ${y - 8 * s} L ${x + 2.5 * s} ${y - 18 * s} L ${x + 5 * s} ${y - 18 * s} Z"/>`;
+  return `
+  <div class="cover cover--aurora" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="aur-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#02040f"/><stop offset="0.45" stop-color="#06122a"/><stop offset="0.68" stop-color="#0b2a38"/><stop offset="0.72" stop-color="#0e3a3c"/>
+        </linearGradient>
+        <linearGradient id="aur-ray" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#d9a8ff" stop-opacity="0.75"/><stop offset="0.025" stop-color="#f2fff7"/><stop offset="0.1" stop-color="#5dffab"/>
+          <stop offset="0.4" stop-color="#1fd889" stop-opacity="0.55"/><stop offset="0.66" stop-color="#1a8a78" stop-opacity="0.2"/>
+          <stop offset="0.84" stop-color="#d23a78" stop-opacity="0.32"/><stop offset="1" stop-color="#ff4a6e" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="aur-ray-high" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#8dffc2" stop-opacity="0.7"/><stop offset="0.3" stop-color="#2bc98a" stop-opacity="0.32"/>
+          <stop offset="0.62" stop-color="#c0306c" stop-opacity="0.38"/><stop offset="1" stop-color="#ff4d6d" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="aur-haze" cx="0.5" cy="1" r="0.75">
+          <stop offset="0" stop-color="#2dff9c" stop-opacity="0.35"/><stop offset="1" stop-color="#2dff9c" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="aur-lake" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0d2b33"/><stop offset="1" stop-color="#061219"/>
+        </linearGradient>
+        <linearGradient id="aur-snow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#9fd8c8"/><stop offset="0.5" stop-color="#6c93a8"/><stop offset="1" stop-color="#2b3d5a"/>
+        </linearGradient>
+        <filter id="aur-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2"/></filter>
+        <filter id="aur-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/></filter>
+        <clipPath id="aur-lake-clip"><path d="M 0 129 L 360 129 L 360 164 Q 300 170 180 166 Q 60 163 0 168 Z"/></clipPath>
+      </defs>
+      <rect width="360" height="130" fill="url(#aur-sky)"/>
+      ${coverStars(37, 80, [0, 360, 0, 120])}
+      <ellipse cx="190" cy="130" rx="210" ry="62" fill="url(#aur-haze)"/>
+      <g id="aur-sky-lights" class="cover__aur-sway">
+        <g opacity="0.75">${back}</g>
+        <g filter="url(#aur-soft)" opacity="0.55">${front}</g>
+        ${front}
+      </g>
+      <path d="M -10 130 L -10 104 L 14 96 L 30 106 L 52 92 L 74 108 L 96 104 L 118 120 L 150 124 L 196 127 L 240 122 L 262 110 L 284 116 L 306 98 L 326 108 L 346 100 L 370 110 L 370 130 Z" fill="#081120"/>
+      <path d="M 52 92 L 61 98 L 55 97 L 50 100 L 45 97 Z M 14 96 L 21 101 L 15 100 L 10 102 Z M 306 98 L 315 104 L 309 103 L 303 106 L 299 103 Z" fill="#8fd9c0" opacity="0.5"/>
+      <rect y="129" width="360" height="40" fill="url(#aur-lake)"/>
+      <g clip-path="url(#aur-lake-clip)">
+        <g transform="translate(0 258) scale(1 -1)" opacity="0.5" filter="url(#aur-blur)"><use href="#aur-sky-lights"/></g>
+        <path d="M 0 131 L 360 131" stroke="#bfffe0" stroke-opacity="0.3" stroke-width="0.8"/>
+      </g>
+      <path d="M -10 168 Q 60 162 130 166 Q 220 171 300 163 Q 340 160 370 164 L 370 200 L -10 200 Z" fill="url(#aur-snow)"/>
+      <g fill="#040a12">
+        ${[[14, 172, 1.35], [36, 170, 0.95], [-4, 174, 1.6], [54, 168, 0.6]].map(([x, y, k]) => pine(x, y, k)).join("")}
+        ${[[330, 169, 1.35], [350, 172, 1.1], [311, 166, 0.8], [296, 164, 0.55]].map(([x, y, k]) => pine(x, y, k)).join("")}
+      </g>
+    </svg>
+  </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   phases: phasesCover,
   solar: solarCover,
   stars: starsCover,
   space: spaceCover,
+  aurora: auroraCover,
 };

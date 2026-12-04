@@ -432,6 +432,119 @@ function rgbCover() {
     </div>`;
 }
 
+/* 롤러코스터: 첫 언덕 꼭대기에서 막 떨어지는 차, 노을 해를 품은 물방울 고리 */
+// 레일 가운데 선: 체인 언덕 → 꼭대기 → 70° 내리막 → 물방울 고리 → 오른쪽으로 빠져나간다 (이음매마다 방향이 이어진다)
+const CST_TRACK =
+  "M -24 165 L 72 39 Q 82 26 94 30 Q 102 33 106 46 L 136 132 Q 146 158 176 159 C 236 160 284 142 285 98 C 286 54 254 38 236 38 C 216 38 193 56 194 92 C 195 130 228 156 292 160 L 372 160";
+const CST_LIFT_Y = (x) => 165 - (x + 24) * 1.3125; // 체인 언덕 직선 위 높이
+const CST_DROP = { x: 128.5, y: 110.5, deg: 70.8 }; // 내리막 위 맨 앞 차 코 끝과 내리막 기울기
+const CST_SUN = { x: 238, y: 104 };
+
+/** 차 한 칸 (레일 방향이 +x, 위가 -y). 손님 둘이 두 팔을 번쩍 든다 */
+const cstCar = (x, fill) => `
+  <g transform="translate(${x} 0)">
+    <circle cx="-17" cy="-1.6" r="2" fill="#1a0d1e"/><circle cx="-5" cy="-1.6" r="2" fill="#1a0d1e"/>
+    <path d="M -22 -3 V -8 Q -22 -10.5 -19.5 -10.5 H -3 Q 1.5 -10.5 2 -6 L 2 -3 Z" fill="${fill}"/>
+    <rect x="-21.5" y="-6.4" width="23" height="1.3" fill="#fff6e0" opacity="0.85"/>
+    <path d="M -21 -9.6 H -4" stroke="#fff" stroke-width="0.9" opacity="0.6" stroke-linecap="round"/>
+    ${[-16, -8].map((hx, i) => `
+      <path d="M ${hx - 1.5} -12 L ${hx - 5} -19.5 M ${hx + 1.5} -12 L ${hx + 2.5} -20" stroke="${i ? "#c68642" : "#f1c9a0"}" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="${hx}" cy="-12.8" r="2.6" fill="${i ? "#c68642" : "#f1c9a0"}"/>
+      <path d="M ${hx - 2.6} -13 A 2.6 2.6 0 0 1 ${hx + 2.6} -13 Z" fill="${i ? "#2a1a10" : "#6b3a1e"}"/>`).join("")}
+  </g>`;
+
+function coasterCover() {
+  const lift = [-8, 8, 24, 40, 56];
+  const supports = [
+    ...lift.map((x) => [x, CST_LIFT_Y(x) + 3]),
+    [114, 72], [126, 106],
+  ];
+  const braces = lift.slice(0, -1).map((x, i) => {
+    const x2 = lift[i + 1];
+    const y = Math.max(CST_LIFT_Y(x), CST_LIFT_Y(x2)) + 6;
+    return `<path d="M ${x} 172 L ${x2} ${y} M ${x2} 172 L ${x} ${y}"/>`;
+  }).join("");
+  const bulbs = [-4, 6, 16, 26, 36, 46, 56, 66].map((x, i) =>
+    `<circle class="cover__cst-bulb" cx="${x}" cy="${(CST_LIFT_Y(x) - 4.5).toFixed(1)}" r="1.4" style="animation-delay:${(-i * 0.35).toFixed(2)}s"/>`).join("");
+  const wheelBulbs = Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2;
+    return `<circle cx="${(328 + Math.cos(a) * 30).toFixed(1)}" cy="${(120 + Math.sin(a) * 30).toFixed(1)}" r="1.1"/>`;
+  }).join("");
+  const spokes = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI;
+    const [dx, dy] = [Math.cos(a) * 30, Math.sin(a) * 30];
+    return `<line x1="${(328 - dx).toFixed(1)}" y1="${(120 - dy).toFixed(1)}" x2="${(328 + dx).toFixed(1)}" y2="${(120 + dy).toFixed(1)}"/>`;
+  }).join("");
+  return `
+    <div class="cover cover--coaster" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="cst-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="150">
+            <stop offset="0" stop-color="#1c1650"/><stop offset="0.35" stop-color="#55327f"/><stop offset="0.62" stop-color="#c85478"/>
+            <stop offset="0.84" stop-color="#ff8f4e"/><stop offset="1" stop-color="#ffcf78"/>
+          </linearGradient>
+          <radialGradient id="cst-glow" gradientUnits="userSpaceOnUse" cx="${CST_SUN.x}" cy="${CST_SUN.y}" r="130">
+            <stop offset="0" stop-color="#fff1b8" stop-opacity="0.9"/><stop offset="0.22" stop-color="#ffb35c" stop-opacity="0.55"/>
+            <stop offset="0.6" stop-color="#ff6f5a" stop-opacity="0.15"/><stop offset="1" stop-color="#ff6f5a" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="cst-sun" cx="0.45" cy="0.4"><stop offset="0" stop-color="#fffbe8"/><stop offset="0.55" stop-color="#ffd36e"/><stop offset="1" stop-color="#ff8a3a"/></radialGradient>
+          <linearGradient id="cst-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e2152"/><stop offset="1" stop-color="#110a22"/></linearGradient>
+          <linearGradient id="cst-car" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset="0.5" stop-color="#ffc531"/><stop offset="1" stop-color="#d98a12"/></linearGradient>
+          <linearGradient id="cst-car2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8fff0"/><stop offset="0.5" stop-color="#24c1b4"/><stop offset="1" stop-color="#11807a"/></linearGradient>
+          <filter id="cst-blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.6"/></filter>
+          <filter id="cst-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>
+        </defs>
+        <rect width="360" height="190" fill="url(#cst-sky)"/>
+        ${coverStars(57, 14, [0, 360, 2, 40])}
+        <g fill="#ffb08a" opacity="0.5">
+          <ellipse cx="150" cy="56" rx="58" ry="3"/><ellipse cx="178" cy="50" rx="30" ry="2.4"/><ellipse cx="320" cy="44" rx="44" ry="2.6"/>
+        </g>
+        <circle class="cover__cst-glow" cx="${CST_SUN.x}" cy="${CST_SUN.y}" r="130" fill="url(#cst-glow)"/>
+        <circle cx="${CST_SUN.x}" cy="${CST_SUN.y}" r="24" fill="url(#cst-sun)"/>
+        <g class="cover__cst-wheel" style="transform-origin:328px 120px" stroke="#6a3a78" stroke-width="1" fill="none" opacity="0.75">
+          <circle cx="328" cy="120" r="30" stroke-width="1.6"/>${spokes}
+          <g class="cover__cst-wheel-lights" fill="#ffe7a8" stroke="none">${wheelBulbs}</g>
+        </g>
+        <path d="M 316 152 L 328 120 L 340 152" fill="none" stroke="#5a2f6e" stroke-width="2"/>
+        <path d="M -4 152 Q 30 140 60 146 T 130 144 T 200 148 T 270 142 T 364 146 V 190 H -4 Z" fill="#4a2660"/>
+        <rect y="150" width="360" height="40" fill="url(#cst-ground)"/>
+        <ellipse class="cover__cst-glow" cx="${CST_SUN.x}" cy="157" rx="78" ry="6" fill="#ffb35c" opacity="0.45" filter="url(#cst-soft)"/>
+        <g fill="#2a1540">${[[146, 151, 9], [156, 152, 6], [302, 150, 10], [350, 151, 8], [20, 152, 7]].map(([x, y, h]) => `<path d="M ${x} ${y - h} L ${x + h * 0.38} ${y} L ${x - h * 0.38} ${y} Z"/>`).join("")}</g>
+        <g stroke="#3a1c4c" stroke-width="2" stroke-linecap="round">
+          ${supports.map(([x, y]) => `<line x1="${x}" y1="${y}" x2="${x}" y2="174"/>`).join("")}
+          <line x1="285" y1="104" x2="289" y2="176"/><line x1="194" y1="98" x2="190" y2="176"/>
+        </g>
+        <g stroke="#3a1c4c" stroke-width="0.9" fill="none" opacity="0.8">${braces}</g>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="${CST_TRACK}" stroke="#2a0f2a" stroke-width="8" stroke-dasharray="0.9 3.1"/>
+          <path d="${CST_TRACK}" stroke="#2a0f2a" stroke-width="5.6"/>
+          <path d="${CST_TRACK}" stroke="#e0313f" stroke-width="3.8"/>
+          <path d="${CST_TRACK}" stroke="#ffc796" stroke-width="0.9" transform="translate(0.6 -1.4)" opacity="0.85"/>
+        </g>
+        <g fill="#fff3c4">
+          <g filter="url(#cst-blur)" opacity="0.9">${bulbs}</g>
+          ${bulbs}
+        </g>
+        <g transform="translate(${CST_DROP.x} ${CST_DROP.y}) rotate(${CST_DROP.deg})">
+          <g class="cover__cst-speed" stroke="#ffffff" stroke-linecap="round" fill="none">
+            <line x1="-22" y1="-36" x2="-60" y2="-36" stroke-width="1.4" opacity="0.75"/>
+            <line x1="-40" y1="-28" x2="-76" y2="-28" stroke-width="1.1" opacity="0.55" style="animation-delay:-0.2s"/>
+            <line x1="4" y1="-30" x2="-18" y2="-30" stroke-width="1" opacity="0.5" style="animation-delay:-0.1s"/>
+            <line x1="-70" y1="-14" x2="-88" y2="-14" stroke-width="0.9" opacity="0.4" style="animation-delay:-0.35s"/>
+          </g>
+          <g class="cover__cst-train"><g transform="scale(1.35)">
+            ${cstCar(-26, "url(#cst-car2)")}${cstCar(0, "url(#cst-car)")}
+            <path d="M 2 -6 Q 5 -6 5 -4.2 L 2 -3 Z" fill="#ff5a4e"/>
+          </g></g>
+        </g>
+        <g fill="#0b0618">
+          <path d="M -4 190 V 174 Q 14 162 30 170 Q 44 160 58 172 Q 70 168 78 190 Z"/>
+          <path d="M 300 190 Q 312 170 328 176 Q 344 164 364 172 V 190 Z"/>
+        </g>
+      </svg>
+    </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   wing: wingCover,
@@ -440,4 +553,5 @@ export const covers = {
   sky: skyCover,
   rainbow: rainbowCover,
   rgb: rgbCover,
+  coaster: coasterCover,
 };

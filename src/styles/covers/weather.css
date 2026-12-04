@@ -313,3 +313,147 @@
   fill: #d6efff;
   stroke: #1c2a5e;
 }
+
+/* 번개와 천둥: 번개가 번쩍이고(구름 속·능선이 함께 밝아진다), 소리 물결이 퍼진 뒤 '쾅!'. 모두 4.5초 한 박자로 맞춘다 */
+.cover.cover--bolt {
+  background: #0b0f26;
+}
+
+.cover__bolt-strike,
+.cover__bolt-label--flash {
+  animation: cover-bolt-strike 4.5s linear infinite;
+}
+
+@keyframes cover-bolt-strike {
+  0% {
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  4% {
+    opacity: 0.3;
+  }
+  6% {
+    opacity: 1;
+  }
+  9% {
+    opacity: 0.5;
+  }
+  11%,
+  60% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.cover__bolt-flash {
+  animation: cover-bolt-flash 4.5s linear infinite;
+}
+
+@keyframes cover-bolt-flash {
+  0% {
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  4% {
+    opacity: 0.35;
+  }
+  6% {
+    opacity: 1;
+  }
+  11% {
+    opacity: 0.85;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  60% {
+    opacity: 0.45;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.cover__bolt-wave {
+  transform-origin: 146px 146px;
+  animation: cover-bolt-wave 4.5s ease-out infinite;
+}
+
+@keyframes cover-bolt-wave {
+  0%,
+  10% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+.cover__bolt-rain {
+  animation: cover-bolt-rain 0.7s linear infinite;
+}
+
+@keyframes cover-bolt-rain {
+  to {
+    transform: translateY(28px);
+  }
+}
+
+.cover__bolt-label {
+  font-size: 13px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke-width: 3px;
+}
+
+.cover__bolt-label--flash {
+  fill: #ffffff;
+  stroke: #3a2c8a;
+}
+
+.cover__bolt-label--boom {
+  fill: #ffd27a;
+  stroke: #3a2410;
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: cover-bolt-boom 4.5s ease-out infinite;
+}
+
+@keyframes cover-bolt-boom {
+  0%,
+  44% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  56%,
+  84% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}

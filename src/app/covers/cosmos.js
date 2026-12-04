@@ -504,6 +504,68 @@ function expandCover() {
   </div>`;
 }
 
+/** 별의 색깔과 온도: 겨울 언덕 위 오리온자리. 붉은 베텔게우스와 청백색 리겔이 빛줄기를 뻗으며 반짝인다 */
+function starcolorCover() {
+  // 빛나는 별 하나: 넓은 번짐 + 진한 번짐 + 네 갈래 빛줄기 + 하얀 심
+  const star = (id, x, y, size, glow, core, spin) => `
+    <g class="cover__scl-star" style="transform-origin:${x}px ${y}px;animation-delay:${spin}s">
+      <circle cx="${x}" cy="${y}" r="${size * 12}" fill="url(#scl-${id}-wide)"/>
+      <circle cx="${x}" cy="${y}" r="${size * 6.5}" fill="url(#scl-${id}-core)" opacity="0.5"/>
+      <circle cx="${x}" cy="${y}" r="${size * 3.2}" fill="url(#scl-${id}-core)"/>
+      <g class="cover__scl-rays" style="transform-origin:${x}px ${y}px" stroke-linecap="round">
+        <path d="M ${x - size * 11} ${y} H ${x + size * 11} M ${x} ${y - size * 11} V ${y + size * 11}" stroke="url(#scl-${id}-ray)" stroke-width="${size * 0.5}"/>
+        <path d="M ${x - size * 4} ${y - size * 4} L ${x + size * 4} ${y + size * 4} M ${x - size * 4} ${y + size * 4} L ${x + size * 4} ${y - size * 4}" stroke="${glow}" stroke-width="${size * 0.3}" stroke-opacity="0.35"/>
+      </g>
+      <circle cx="${x}" cy="${y}" r="${size * 1.1}" fill="${core}"/>
+    </g>`;
+  const heroDefs = (id, glow) => `
+    <radialGradient id="scl-${id}-wide"><stop offset="0" stop-color="${glow}" stop-opacity="0.8"/><stop offset="0.22" stop-color="${glow}" stop-opacity="0.32"/><stop offset="0.55" stop-color="${glow}" stop-opacity="0.08"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="scl-${id}-core"><stop offset="0" stop-color="#fff"/><stop offset="0.35" stop-color="${glow}" stop-opacity="0.95"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="scl-${id}-ray" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#fff"/><stop offset="0.25" stop-color="${glow}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>`;
+  // 오리온자리: 어깨(베텔게우스·벨라트릭스), 띠의 세 별, 발(사이프·리겔)
+  const B = [112, 52];
+  const R = [244, 132];
+  const shoulder = [226, 62];
+  const belt = [[160, 102], [177, 96], [194, 90]];
+  const saiph = [140, 144];
+  const head = [170, 34];
+  const lines = [[B, head], [head, shoulder], [B, shoulder], [B, belt[0]], [shoulder, belt[2]], [belt[0], saiph], [belt[2], R]]
+    .map(([[x1, y1], [x2, y2]]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`)
+    .join("");
+  const small = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r * 3}" fill="${color}" opacity="0.22"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`;
+  const pines = [[18, 172, 16], [34, 176, 11], [312, 170, 18], [330, 175, 12], [344, 172, 15]]
+    .map(([x, y, h]) => `<path d="M ${x} ${y - h} L ${x + h * 0.38} ${y} L ${x - h * 0.38} ${y} Z"/>`)
+    .join("");
+  return `
+    <div class="cover cover--starcolor" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          ${heroDefs("red", "#ff6a2c")}
+          ${heroDefs("blue", "#7fb4ff")}
+          <radialGradient id="scl-loop" cx="0.5" cy="0.5" r="0.5"><stop offset="0.62" stop-color="#d9508a" stop-opacity="0"/><stop offset="0.8" stop-color="#d9508a" stop-opacity="0.16"/><stop offset="1" stop-color="#d9508a" stop-opacity="0"/></radialGradient>
+          <radialGradient id="scl-nebula"><stop offset="0" stop-color="#ffd0e4" stop-opacity="0.85"/><stop offset="0.4" stop-color="#e2609a" stop-opacity="0.35"/><stop offset="1" stop-color="#7a3cff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="scl-haze" cx="0.5" cy="1" r="0.9"><stop offset="0" stop-color="#3a5cc0" stop-opacity="0.55"/><stop offset="1" stop-color="#3a5cc0" stop-opacity="0"/></radialGradient>
+          <linearGradient id="scl-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16204a"/><stop offset="1" stop-color="#060914"/></linearGradient>
+        </defs>
+        ${coverStars(23, 70, [0, 360, 0, 160])}
+        <ellipse cx="182" cy="96" rx="120" ry="96" fill="url(#scl-loop)"/>
+        <ellipse cx="180" cy="188" rx="260" ry="70" fill="url(#scl-haze)"/>
+        <g stroke="#a9c4ff" stroke-opacity="0.28" stroke-width="0.9" stroke-dasharray="2 3">${lines}</g>
+        <ellipse cx="174" cy="120" rx="9" ry="12" fill="url(#scl-nebula)"/>
+        ${small(...head, 0.9, "#cfe0ff")}${small(...shoulder, 1.5, "#bcd4ff")}${small(...saiph, 1.3, "#cfe0ff")}
+        ${belt.map(([x, y]) => small(x, y, 1.4, "#cfe0ff")).join("")}
+        ${star("red", ...B, 4.2, "#ff9a5a", "#fff1e0", 0)}
+        ${star("blue", ...R, 4, "#a8cbff", "#ffffff", -1.7)}
+        <path d="M -10 164 Q 70 146 150 158 Q 230 168 290 150 Q 330 142 370 150 L 370 200 L -10 200 Z" fill="#141d44" opacity="0.85"/>
+        <path d="M -10 172 Q 50 156 120 166 Q 190 176 250 160 Q 310 150 370 164 L 370 200 L -10 200 Z" fill="url(#scl-hill)"/>
+        <path d="M -10 172 Q 50 156 120 166 Q 190 176 250 160 Q 310 150 370 164" fill="none" stroke="#5a7ad8" stroke-opacity="0.35" stroke-width="1"/>
+        <g fill="#060914">${pines}</g>
+        <text x="${B[0] - 18}" y="${B[1] + 4}" text-anchor="end" fill="#ffc9a6">베텔게우스</text>
+        <text x="${R[0] + 20}" y="${R[1] + 12}" fill="#cfe2ff">리겔</text>
+      </svg>
+    </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   jump: jumpCover,
@@ -513,4 +575,5 @@ export const covers = {
   address: addressCover,
   rocket: rocketCover,
   expand: expandCover,
+  starcolor: starcolorCover,
 };

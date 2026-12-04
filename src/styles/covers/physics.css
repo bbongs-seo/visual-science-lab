@@ -289,3 +289,55 @@
     opacity: 0;
   }
 }
+
+/* 롤러코스터: 바람 줄이 흐르고 차가 덜컹이며, 해 둘레 빛과 놀이공원 전구가 반짝인다. 대관람차는 천천히 돈다 */
+.cover__cst-speed line {
+  stroke-dasharray: 14 10;
+  animation: cover-cst-speed 0.45s linear infinite;
+}
+
+@keyframes cover-cst-speed {
+  to {
+    stroke-dashoffset: 24;
+  }
+}
+
+.cover__cst-train {
+  animation: cover-cst-rattle 0.14s steps(2) infinite;
+}
+
+@keyframes cover-cst-rattle {
+  to {
+    transform: translateY(-0.5px);
+  }
+}
+
+.cover__cst-glow {
+  animation: cover-cst-glow 4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-cst-glow {
+  from {
+    opacity: 0.8;
+  }
+}
+
+.cover__cst-bulb {
+  animation: cover-cst-bulb 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-cst-bulb {
+  from {
+    opacity: 0.35;
+  }
+}
+
+.cover__cst-wheel {
+  animation: cover-cst-wheel 40s linear infinite;
+}
+
+@keyframes cover-cst-wheel {
+  to {
+    transform: rotate(1turn);
+  }
+}

@@ -242,3 +242,44 @@
     transform: translate(var(--exp-dx), var(--exp-dy));
   }
 }
+
+/* 별의 색깔과 온도: 붉은 베텔게우스와 청백색 리겔이 번갈아 숨 쉬듯 밝아지고 빛줄기가 반짝인다 */
+.cover.cover--starcolor {
+  background: radial-gradient(130% 120% at 55% 30%, #141a4a 0%, #080b26 55%, #03040d 100%);
+}
+
+.cover.cover--starcolor text {
+  font-family: var(--font-display);
+  font-size: 13px;
+  paint-order: stroke;
+  stroke: #070a1e;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.cover__scl-star {
+  animation: cover-scl-pulse 3.4s ease-in-out infinite alternate;
+}
+
+.cover__scl-rays {
+  animation: cover-scl-rays 3.4s ease-in-out infinite alternate;
+  animation-delay: inherit;
+}
+
+@keyframes cover-scl-pulse {
+  from {
+    opacity: 0.82;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cover-scl-rays {
+  from {
+    transform: scale(0.82) rotate(-4deg);
+  }
+  to {
+    transform: scale(1.06) rotate(4deg);
+  }
+}

@@ -397,10 +397,102 @@ function balloonCover() {
     </div>`;
 }
 
+/* 번개 표지: 번개가 떨어진 자리(언덕 위)와 번개 길 */
+const BOLT_HIT = [146, 146];
+const BOLT_MAIN = "M 178 76 L 172 86 L 181 95 L 166 106 L 171 114 L 157 126 L 162 134 L 150 141 L 146 146";
+const BOLT_BRANCHES = ["M 181 95 L 194 104 L 190 111 L 203 121", "M 166 106 L 150 113 L 153 119 L 139 128", "M 171 114 L 183 122 L 181 128", "M 157 126 L 147 130 L 149 135"];
+/* 쌘비구름 덩어리 [cx, cy, rx, ry]: 넓게 퍼진 모루, 솟은 탑, 평평한 밑면 (뒤에서 앞 순서) */
+const BOLT_PUFFS = [
+  [196, 26, 150, 12], [120, 31, 70, 10], [272, 30, 78, 9], [190, 25, 16, 16],
+  [206, 41, 24, 24], [172, 46, 26, 26], [233, 54, 22, 22], [146, 58, 22, 22], [120, 67, 15, 15], [258, 65, 16, 16], [190, 57, 30, 30],
+  [186, 72, 106, 11], [92, 73, 9, 9], [284, 73, 10, 10],
+];
+const boltPuffs = (fill, cls = "") => BOLT_PUFFS.map(([cx, cy, rx, ry]) => `<ellipse${cls ? ` class="${cls}"` : ""} cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"/>`).join("");
+
+/** 번개가 친 곳에서 퍼지는 소리 물결 (집 쪽 오른쪽 위만 그린다) */
+function boltSoundArc(r, i) {
+  const [cx, cy] = BOLT_HIT;
+  const at = (deg) => `${(cx + r * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(cy + r * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
+  return `<path class="cover__bolt-wave" style="animation-delay:${(i * 0.22).toFixed(2)}s" d="M ${at(-68)} A ${r} ${r} 0 0 1 ${at(-6)}" stroke-opacity="${(0.85 - i * 0.22).toFixed(2)}"/>`; // opacity 는 애니메이션이 덮어써서 선 투명도로 멀수록 흐리게 한다
+}
+
+/** 번개와 천둥: 한밤 쌘비구름 속에서 번개가 번쩍여 구름을 안에서 밝히고, 언덕에 떨어진 자리에서 소리 물결이 피뢰침 단 집 쪽으로 퍼져 간다 */
+function lightningCover() {
+  const bolt = (width, branchWidth) => `
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${BOLT_MAIN}" stroke-width="${width}"/>
+      ${BOLT_BRANCHES.map((d) => `<path d="${d}" stroke-width="${branchWidth}"/>`).join("")}
+    </g>`;
+  const trees = [[244, 166, 0.9], [306, 163, 1.1], [320, 166, 0.8], [36, 170, 1], [52, 172, 0.8]]
+    .map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M 0 -16 L 6 -3 L 3 -3 L 8 5 L -8 5 L -3 -3 L -6 -3 Z"/>`)
+    .join("");
+  return `
+    <div class="cover cover--bolt" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="bolt-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060918"/><stop offset="0.55" stop-color="#141a3e"/><stop offset="0.8" stop-color="#262b5a"/><stop offset="1" stop-color="#1a1d3e"/></linearGradient>
+          <radialGradient id="bolt-skyglow" gradientUnits="userSpaceOnUse" cx="170" cy="96" r="190"><stop offset="0" stop-color="#9c94ff" stop-opacity="0.55"/><stop offset="0.45" stop-color="#5a56c8" stop-opacity="0.18"/><stop offset="1" stop-color="#3a3a9a" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bolt-cloud" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="84"><stop offset="0" stop-color="#7178a8"/><stop offset="0.45" stop-color="#3c4274"/><stop offset="1" stop-color="#171a36"/></linearGradient>
+          <radialGradient id="bolt-inner" gradientUnits="userSpaceOnUse" cx="176" cy="74" r="120"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#d6d0ff" stop-opacity="0.75"/><stop offset="0.6" stop-color="#7a72e8" stop-opacity="0.28"/><stop offset="1" stop-color="#5a52c8" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bolt-hitglow"><stop offset="0" stop-color="#ffffff"/><stop offset="0.3" stop-color="#d6d0ff" stop-opacity="0.7"/><stop offset="1" stop-color="#8a80ff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bolt-window"><stop offset="0" stop-color="#ffd27a" stop-opacity="0.8"/><stop offset="1" stop-color="#ffb040" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bolt-rainfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.2" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#fff" stop-opacity="0.15"/></linearGradient>
+          <pattern id="bolt-rain" width="27" height="28" patternUnits="userSpaceOnUse"><path d="M 5 1 L 3 8 M 15 9 L 13 16 M 24 3 L 22 10 M 9 18 L 7 25 M 20 20 L 18 27" stroke="#aab6ea" stroke-width="0.8" stroke-linecap="round"/></pattern>
+          <radialGradient id="bolt-puff-lit" cx="0.5" cy="0.95" r="0.7"><stop offset="0" stop-color="#e8e4ff" stop-opacity="0.75"/><stop offset="0.6" stop-color="#9a92ff" stop-opacity="0.15"/><stop offset="1" stop-color="#9a92ff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bolt-puff-rim" cx="0.38" cy="0.18" r="0.6"><stop offset="0" stop-color="#b8bee8" stop-opacity="0.45"/><stop offset="1" stop-color="#b8bee8" stop-opacity="0"/></radialGradient>
+          <mask id="bolt-rainmask"><rect x="84" y="70" width="210" height="104" fill="url(#bolt-rainfade)"/></mask>
+          <filter id="bolt-blur" x="-50%" y="-20%" width="200%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+          <clipPath id="bolt-clip">${boltPuffs("#000")}</clipPath>
+          <clipPath id="bolt-rainclip"><path d="M 84 70 H 294 L 286 174 H 76 Z"/></clipPath>
+        </defs>
+        <rect width="360" height="190" fill="url(#bolt-sky)"/>
+        <rect class="cover__bolt-flash" width="360" height="190" fill="url(#bolt-skyglow)"/>
+        <!-- 쌘비구름: 번개가 속에서 번쩍여 아래쪽부터 환해진다 -->
+        ${boltPuffs("url(#bolt-cloud)")}
+        <g clip-path="url(#bolt-clip)">
+          ${boltPuffs("url(#bolt-puff-rim)")}
+          <g class="cover__bolt-flash">${boltPuffs("url(#bolt-puff-lit)")}</g>
+          <rect class="cover__bolt-flash" x="40" y="0" width="300" height="90" fill="url(#bolt-inner)"/>
+          <path d="M 40 12 Q 196 4 350 14" fill="none" stroke="#c8ccf0" stroke-opacity="0.35" stroke-width="5"/>
+        </g>
+        <!-- 비 -->
+        <g clip-path="url(#bolt-rainclip)" mask="url(#bolt-rainmask)" opacity="0.55"><rect class="cover__bolt-rain" x="30" y="46" width="330" height="140" fill="url(#bolt-rain)"/></g>
+        <!-- 먼 언덕: 번쩍임에 능선이 드러난다 -->
+        <path d="M 0 146 Q 40 136 82 142 Q 118 134 146 146 Q 200 138 250 144 Q 300 134 360 142 L 360 190 L 0 190 Z" fill="#151a38"/>
+        <path class="cover__bolt-flash" d="M 0 146 Q 40 136 82 142 Q 118 134 146 146 Q 200 138 250 144 Q 300 134 360 142" fill="none" stroke="#a49cff" stroke-width="1.2" stroke-opacity="0.7"/>
+        <!-- 번개: 퍼진 빛, 보랏빛 테두리, 하얀 심 -->
+        <g class="cover__bolt-strike">
+          <g class="cover__bolt-flash" stroke="#9a8cff" opacity="0.8" filter="url(#bolt-blur)">${bolt(10, 5)}</g>
+          <g stroke="#d6d0ff">${bolt(4.8, 2.6)}</g>
+          <g stroke="#ffffff">${bolt(2.3, 1.2)}</g>
+          <ellipse class="cover__bolt-flash" cx="${BOLT_HIT[0]}" cy="${BOLT_HIT[1]}" rx="26" ry="8" fill="url(#bolt-hitglow)"/>
+        </g>
+        <!-- 소리 물결: 1초에 340m 씩 집 쪽으로 -->
+        <g fill="none" stroke="#ffc861" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="4 4">${[46, 72, 98].map(boltSoundArc).join("")}</g>
+        <!-- 가까운 들판과 피뢰침 단 집 -->
+        <path d="M 0 166 Q 90 156 180 162 Q 270 168 360 158 L 360 190 L 0 190 Z" fill="#0b0e20"/>
+        <path class="cover__bolt-flash" d="M 0 166 Q 90 156 180 162 Q 270 168 360 158" fill="none" stroke="#8a84e0" stroke-width="1" stroke-opacity="0.6"/>
+        <g fill="#0b0e20">${trees}</g>
+        <ellipse cx="268" cy="156" rx="22" ry="12" fill="url(#bolt-window)"/>
+        <rect x="258" y="148" width="31" height="17" fill="#272842"/>
+        <path d="M 254 149.5 L 273.5 136 L 293 149.5 Z" fill="#4a2632"/>
+        <path class="cover__bolt-flash" d="M 254 149.5 L 273.5 136 M 258 149 L 258 165" fill="none" stroke="#c4bcff" stroke-width="1.1" stroke-opacity="0.8"/>
+        <rect x="263" y="152" width="9" height="7" rx="1" fill="#ffc865"/><path d="M 267.5 152 V 159 M 263 155.5 H 272" stroke="#7a4a20" stroke-width="0.8"/>
+        <rect x="278" y="155" width="6" height="10" fill="#151222"/>
+        <path d="M 273.5 136 L 293 149.5 L 290.5 149.5 L 290.5 165.5" fill="none" stroke="#c88050" stroke-width="0.9"/>
+        <path d="M 273.5 136.5 V 122" stroke="#dfe6f6" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M 271.8 124 L 273.5 119.5 L 275.2 124 Z" fill="#f4f7ff"/>
+        <text x="104" y="104" text-anchor="middle" class="cover__bolt-label cover__bolt-label--flash">번쩍!</text>
+        <text x="300" y="112" text-anchor="middle" class="cover__bolt-label cover__bolt-label--boom">3초 뒤 쾅!</text>
+      </svg>
+    </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   water: waterCover,
   breeze: breezeCover,
   heat: heatCover,
   balloon: balloonCover,
+  lightning: lightningCover,
 };
