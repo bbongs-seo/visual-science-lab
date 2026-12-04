@@ -180,6 +180,49 @@
   }
 }
 
+/* 빛의 삼원색: 세 빛 동그라미와 빛줄기가 천천히 모였다 흩어지며 겹친 곳 색이 바뀐다. 돋보기는 휴대폰 위에서 살짝 흔들린다 */
+.cover__rgb-mix {
+  isolation: isolate;
+}
+
+.cover__rgb-spot,
+.cover__rgb-beam {
+  mix-blend-mode: screen; /* 빛은 더해진다: 빨강 + 초록 = 노랑, 셋 다 = 하양 */
+}
+
+.cover__rgb-spot {
+  animation: cover-rgb-spread 4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rgb-spread {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1));
+  }
+}
+
+.cover__rgb-glow {
+  animation: cover-rgb-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rgb-glow {
+  from {
+    opacity: 0.6;
+  }
+}
+
+.cover__rgb-lens {
+  animation: cover-rgb-lens 3s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rgb-lens {
+  to {
+    transform: translate(-2px, 2px);
+  }
+}
+
 /* ---- 앞서 다시 그린 표지 (home.css 에서 옮김) ---- */
 
 /* 소리: 줄에서 물결이 퍼진다 */

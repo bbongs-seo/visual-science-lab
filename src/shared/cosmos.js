@@ -68,3 +68,33 @@ export function rocketStep({ height, speed, fuel }, thrust, dt) {
 
 /** 밀어 올리는 힘이 무게보다 커야 뜬다 */
 export const canLift = (thrust) => thrust * 3 > 1;
+
+/* ---------------------------------------------------------
+   점점 커지는 우주: 은하 사이 공간이 늘어나 먼 은하일수록 빨리 멀어진다 (허블 법칙)
+   --------------------------------------------------------- */
+
+export const UNIVERSE_AGE_YEARS = 138e8; // 빅뱅 뒤 흐른 시간
+
+/** 허블 상수 약 70km/s/Mpc 를 100만 광년 단위로 (1Mpc ≈ 326만 광년): 100만 광년 멀어질 때마다 초속 약 21km 더 빠르다 */
+export const HUBBLE_KMS_PER_MLY = 70 / 3.2616;
+
+/** 거리(억 광년)에 있는 은하가 멀어지는 빠르기(km/s). 거리에 그대로 비례한다 */
+export const recessionSpeed = (eokLy) => eokLy * 100 * HUBBLE_KMS_PER_MLY;
+
+/** 우주가 처음보다 scale 배 커졌을 때, from 은하에서 본 to 은하의 자리 [x, y, z].
+   어느 은하에서 보든 사이 거리가 똑같이 scale 배로 늘어난다 (우주에는 중심이 없다) */
+export const seenFrom = (from, to, scale) => to.map((v, i) => (v - from[i]) * scale);
+
+/** 늘어나는 공간을 지나 온 빛의 파장(nm): 공간이 늘어난 만큼 파장도 늘어난다 */
+export const stretchedWavelength = (nm, scale) => nm * scale;
+
+/** 파장(nm)에 맞는 빛 이름. 붉은빛(약 750nm)보다 길면 눈에 보이지 않는 적외선이다 */
+export function lightName(nm) {
+  if (nm < 450) return "보랏빛";
+  if (nm < 495) return "파란빛";
+  if (nm < 570) return "초록빛";
+  if (nm < 590) return "노란빛";
+  if (nm < 620) return "주황빛";
+  if (nm < 750) return "붉은빛";
+  return "적외선";
+}

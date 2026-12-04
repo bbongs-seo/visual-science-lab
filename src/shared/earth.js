@@ -124,3 +124,28 @@ export function frontKm(wave, seconds, liquid = null) {
   if (t <= toLeave) return liquid.from + (t - toEnter) * speed.liquid;
   return liquid.to + (t - toLeave) * speed.rock;
 }
+
+/* ---------------------------------------------------------
+   판의 움직임: 남대서양은 약 1억 3000만 년 전 남아메리카와 아프리카가 갈라지며 생겼다.
+   해령에서 두 판이 양쪽으로 1년에 약 2cm씩 멀어져 바다는 1년에 약 4cm(손톱이 자라는 빠르기) 넓어진다
+   --------------------------------------------------------- */
+
+export const OPEN_MA = 130; // 두 대륙이 갈라지기 시작한 때(백만 년 전)
+export const SPREAD_CM_PER_YEAR = 2; // 해령에서 한쪽 판이 멀어지는 빠르기
+
+/** cmPerYear 로 millionYears(백만 년) 동안 움직인 거리(km). 1cm/년 × 100만 년 = 10km */
+export const driftKm = (cmPerYear, millionYears) => cmPerYear * millionYears * 10;
+
+/** 해령에서 두 판이 반대로 벌어질 때 millionYears 뒤 바다 너비(km) */
+export const oceanWidthKm = (millionYears, cmPerYear = SPREAD_CM_PER_YEAR) => 2 * driftKm(cmPerYear, millionYears);
+
+/** 해령에서 km 떨어진 바다 밑바닥 암석의 나이(백만 년): 해령에서 멀수록 오래됐다 */
+export const seafloorAge = (km, cmPerYear = SPREAD_CM_PER_YEAR) => Math.abs(km) / driftKm(cmPerYear, 1);
+
+/** 백만 년 단위 수 → "1억 3000만 년", "500만 년" */
+export function millionYearsText(millionYears) {
+  const m = Math.round(millionYears);
+  const eok = Math.floor(m / 100);
+  const man = (m % 100) * 100;
+  return [eok ? `${eok}억` : "", man ? `${man}만` : ""].filter(Boolean).join(" ") + " 년";
+}

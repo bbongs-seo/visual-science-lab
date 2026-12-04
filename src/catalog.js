@@ -19,7 +19,7 @@ export const SUBJECTS = [
   // 수학을 시작하면: { id: "math", title: "수학", icon: "📐", blurb: "..." }
 ];
 
-// grade: 교과서 단원과 이어지면 "6학년 1학기"처럼 학년·학기(2015 개정 교육과정 기준), 교과서 밖 내용이면 "심화"
+// grade: 교과서 단원과 이어지면 "6학년 1학기"처럼 학년·학기, 중학교 단원이면 "중학교 1학년"(2015 개정 교육과정 기준), 교과서 밖 내용이면 "심화"
 export const LESSONS = [
   {
     id: "science/day-night",
@@ -178,6 +178,18 @@ export const LESSONS = [
     load: () => import("./lessons/science/rocket/index.js"),
   },
   {
+    id: "science/expanding-universe",
+    subject: "science",
+    category: "cosmos",
+    title: "점점 커지는 우주",
+    question: "먼 은하는 왜 우리에게서 멀어질까?",
+    unit: "별과 우주",
+    grade: "중학교 3학년",
+    stars: 6,
+    cover: { kind: "expand" },
+    load: () => import("./lessons/science/expanding-universe/index.js"),
+  },
+  {
     id: "science/river",
     subject: "science",
     category: "land",
@@ -236,6 +248,18 @@ export const LESSONS = [
     stars: 6,
     cover: { kind: "waves" },
     load: () => import("./lessons/science/seismic-waves/index.js"),
+  },
+  {
+    id: "science/plates",
+    subject: "science",
+    category: "land",
+    title: "대륙을 움직이는 판",
+    question: "대륙은 정말 움직이고 있을까?",
+    unit: "지권의 변화",
+    grade: "중학교 1학년",
+    stars: 6,
+    cover: { kind: "plates" },
+    load: () => import("./lessons/science/plates/index.js"),
   },
   {
     id: "science/sound",
@@ -298,6 +322,18 @@ export const LESSONS = [
     load: () => import("./lessons/science/lift/index.js"),
   },
   {
+    id: "science/color-mix",
+    subject: "science",
+    category: "physics",
+    title: "빛의 삼원색으로 만드는 색",
+    question: "화면은 어떻게 노란색을 만들까?",
+    unit: "빛과 파동",
+    grade: "중학교 1학년",
+    stars: 6,
+    cover: { kind: "rgb" },
+    load: () => import("./lessons/science/color-mix/index.js"),
+  },
+  {
     id: "science/heat",
     subject: "science",
     category: "weather",
@@ -333,12 +369,26 @@ export const LESSONS = [
     cover: { kind: "water" },
     load: () => import("./lessons/science/water-states/index.js"),
   },
+  {
+    id: "science/hot-air-balloon",
+    subject: "science",
+    category: "weather",
+    title: "열기구가 하늘로 뜨는 이유",
+    question: "뜨거운 공기는 왜 위로 올라갈까?",
+    unit: "기체의 성질",
+    grade: "중학교 1학년",
+    stars: 6,
+    cover: { kind: "balloon" },
+    load: () => import("./lessons/science/hot-air-balloon/index.js"),
+  },
 ];
 
 export const findLesson = (id) => LESSONS.find((lesson) => lesson.id === id);
 
-/** 학년 순서 값: "3학년 1학기" < "3학년 2학기" < "4학년 1학기" … < "심화"(학년 표시가 아닌 건 맨 뒤) */
+/** 학년 순서 값: "3학년 1학기" < … < "6학년 2학기" < "중학교 1학년" < … < "심화"(학년 표시가 아닌 건 맨 뒤) */
 export function gradeOrder(grade) {
+  const middle = /중학교 (\d)학년/.exec(grade);
+  if (middle) return 20 + Number(middle[1]);
   const match = /(\d)학년 (\d)학기/.exec(grade);
   return match ? Number(match[1]) * 2 + Number(match[2]) : 99;
 }

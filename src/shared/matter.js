@@ -53,3 +53,25 @@ export function conductStep(temps, { conductivity, hot, dt, loss = 0.04 }) {
   }
   return next;
 }
+
+/* ---------------------------------------------------------
+   열기구: 데운 공기는 부피가 늘어(샤를 법칙) 묽어지고, 그만큼 가벼워져 뜬다
+   --------------------------------------------------------- */
+
+export const SEA_LEVEL_PA = 101325;
+const AIR_MOLAR_KG = 0.02897; // 공기 1몰의 질량(kg)
+const GAS_R = 8.314; // 기체 상수 J/(mol·K)
+const kelvin = (celsius) => celsius + 273.15;
+
+/** 공기 1m³ 의 질량(kg). 이상 기체 ρ = PM/(RT): 20°C 바닷가에서 약 1.2kg, 뜨거울수록 가볍다 */
+export const airDensity = (celsius, pressure = SEA_LEVEL_PA) => (pressure * AIR_MOLAR_KG) / (GAS_R * kelvin(celsius));
+
+/** 샤를 법칙: 압력이 같을 때 기체 부피는 절대 온도에 비례한다. volume 을 fromC 에서 toC 로 데우면 몇 m³ 가 되는지 */
+export const charlesVolume = (volume, fromC, toC) => (volume * kelvin(toC)) / kelvin(fromC);
+
+/** 높이(m)에서의 기압(Pa). 공기는 약 8.4km 올라갈 때마다 e 분의 1로 묽어진다 (온도를 고르게 본 근사) */
+export const pressureAt = (height) => SEA_LEVEL_PA * Math.exp(-height / 8400);
+
+/** 풍선(부피 volume m³)이 밀어낸 바깥 공기 무게 - 안쪽 뜨거운 공기 무게 = 들어 올릴 수 있는 무게(kg) */
+export const balloonLift = (volume, insideC, outsideC, pressure = SEA_LEVEL_PA) =>
+  volume * (airDensity(outsideC, pressure) - airDensity(insideC, pressure));

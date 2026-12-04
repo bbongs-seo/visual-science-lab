@@ -139,3 +139,43 @@ export function traceDroplet(b, n) {
 
 /** 점 같은 빛에서 물체까지 toObject, 스크린까지 toScreen 떨어져 있을 때 그림자가 물체보다 몇 배 큰지 */
 export const shadowScale = (toObject, toScreen) => toScreen / toObject;
+
+/* ---------------------------------------------------------
+   빛의 삼원색: 빛은 겹칠수록 더해져 밝아진다 (물감과 반대)
+   --------------------------------------------------------- */
+
+export const PRIMARY_LIGHTS = [
+  { id: "r", name: "빨강" },
+  { id: "g", name: "초록" },
+  { id: "b", name: "파랑" },
+];
+
+/** 켜진 불빛들({ r, g, b }: true/false 또는 0~1 밝기)을 한 곳에 겹쳐 비췄을 때의 색. 1을 넘는 만큼은 화면이 더 밝게 못 그린다 */
+export function addLights(lamps) {
+  const level = (v) => Math.min(1, Math.max(0, Number(v) || 0));
+  return { r: level(lamps.r), g: level(lamps.g), b: level(lamps.b) };
+}
+
+const MIX_NAMES = {
+  "000": "검정",
+  "100": "빨강",
+  "010": "초록",
+  "001": "파랑",
+  "110": "노랑",
+  "011": "청록",
+  "101": "자홍",
+  "111": "하양",
+};
+
+/** 빛을 더한 색의 이름. 반 넘게 밝은 색 빛만 켜진 것으로 본다 */
+export function lightColorName({ r, g, b }) {
+  return MIX_NAMES[[r, g, b].map((v) => (v > 0.5 ? 1 : 0)).join("")];
+}
+
+/** "빨강 + 초록 = 노랑" 처럼 어떤 빛이 더해져 무슨 색이 됐는지 */
+export function lightRecipe(color) {
+  const parts = PRIMARY_LIGHTS.filter(({ id }) => color[id] > 0.5).map(({ name }) => name);
+  if (parts.length === 0) return "모두 꺼지면 검정";
+  if (parts.length === 1) return `${parts[0]}만 켜짐`;
+  return `${parts.join(" + ")} = ${lightColorName(color)}`;
+}

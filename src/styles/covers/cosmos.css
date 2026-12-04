@@ -212,3 +212,49 @@
     opacity: 0;
   }
 }
+
+/* 점점 커지는 우주: 은하들이 우리 은하에서 거리에 비례해 멀어지고(사라졌다 다시 나타난다), 우리 은하 표시가 퍼진다 */
+.cover.cover--expand {
+  background: radial-gradient(120% 120% at 50% 48%, #1a1f58 0%, #080b26 55%, #020309 100%);
+}
+
+.cover.cover--expand text {
+  font-family: var(--font-display);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: #080b26;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.cover__exp-drift {
+  animation: cover-exp-drift 7s linear infinite;
+}
+
+@keyframes cover-exp-drift {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--exp-dx), var(--exp-dy));
+    opacity: 0;
+  }
+}
+
+.cover__exp-ping {
+  animation: cover-exp-ping 1.8s ease-out infinite;
+}
+
+@keyframes cover-exp-ping {
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}

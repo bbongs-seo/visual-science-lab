@@ -176,3 +176,72 @@
     transform: translate(10px, -14px);
   }
 }
+
+/* 열기구: 풍선이 둥실 오르내리고, 버너 불꽃이 일렁이고, 새벽 안개가 천천히 흐른다 */
+.cover.cover--balloon {
+  background: #7c7ab8;
+}
+
+.cover__bln-float {
+  animation: cover-bln-float 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-bln-float {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+.cover__bln-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: cover-bln-flame 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-bln-flame {
+  to {
+    transform: scale(0.85, 0.7);
+  }
+}
+
+.cover__bln-glow {
+  animation: cover-bln-glow 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-bln-glow {
+  from {
+    opacity: 0.55;
+  }
+}
+
+.cover__bln-drift {
+  animation: cover-bln-drift 6s ease-in-out infinite alternate;
+}
+
+.cover__bln-drift--slow {
+  animation-duration: 8s;
+  animation-delay: -3s;
+}
+
+@keyframes cover-bln-drift {
+  to {
+    translate: 0 -5px;
+  }
+}
+
+.cover__bln-mist {
+  animation: cover-bln-mist 9s ease-in-out infinite alternate;
+}
+
+.cover__bln-mist--b {
+  animation-delay: -4s;
+}
+
+@keyframes cover-bln-mist {
+  to {
+    transform: translateX(14px);
+  }
+}

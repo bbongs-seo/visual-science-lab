@@ -387,6 +387,106 @@ const rocketCover = () => `
     </svg>
   </div>`;
 
+/* 점점 커지는 우주: 가운데 우리 은하에서 다른 은하들이 사방으로 멀어진다. 멀수록 화살표가 길고 빛이 붉다 */
+const EXP_CENTER = [180, 92];
+// [x, y, 반지름, 모양, 기울기]. 가운데에서 멀수록 더 빨리 멀어진다 (허블 법칙)
+const EXP_GALAXIES = [
+  [128, 58, 12, "spiral", -20],
+  [240, 122, 11, "elliptical", 0],
+  [222, 42, 10, "spiral", 30],
+  [112, 136, 11, "spiral", 15],
+  [300, 62, 13, "spiral", -35],
+  [56, 86, 11, "elliptical", 0],
+  [296, 162, 10, "spiral", 50],
+  [50, 162, 10, "spiral", -10],
+  [338, 116, 8, "elliptical", 0],
+  [22, 32, 9, "spiral", 25],
+  [168, 172, 8, "spiral", 70],
+];
+
+/** 나선 팔 하나: 가운데에서 바깥으로 감기는 곡선 */
+const expArm = (r, turn) =>
+  `M ${Array.from({ length: 16 }, (_, k) => {
+    const t = k / 15;
+    const a = turn + t * 3.4;
+    return `${(Math.cos(a) * r * (0.15 + 0.85 * t)).toFixed(2)} ${(Math.sin(a) * r * (0.15 + 0.85 * t)).toFixed(2)}`;
+  }).join(" L ")}`;
+
+/** 은하 하나. red 는 0(푸르스름) ~ 1(붉음): 먼 은하일수록 빛이 붉게 보인다 */
+function expGalaxy(r, kind, tilt, red) {
+  const tone = red > 0.5 ? "red" : "blue";
+  if (kind === "elliptical") {
+    return `<ellipse rx="${r * 1.5}" ry="${r * 1.1}" fill="url(#exp-halo-${tone})"/><ellipse rx="${r}" ry="${r * 0.72}" fill="url(#exp-ell-${tone})" transform="rotate(${tilt})"/>`;
+  }
+  const arm = red > 0.5 ? "#ffc2a0" : "#cfe0ff";
+  return `
+    <circle r="${r * 1.6}" fill="url(#exp-halo-${tone})"/>
+    <g transform="rotate(${tilt}) scale(1 0.62)" fill="none" stroke-linecap="round">
+      <path d="${expArm(r, 0)}" stroke="${arm}" stroke-width="${r * 0.5}" stroke-opacity="0.22"/>
+      <path d="${expArm(r, Math.PI)}" stroke="${arm}" stroke-width="${r * 0.5}" stroke-opacity="0.22"/>
+      <path d="${expArm(r, 0)}" stroke="${arm}" stroke-width="1.1" stroke-opacity="0.9"/>
+      <path d="${expArm(r, Math.PI)}" stroke="${arm}" stroke-width="1.1" stroke-opacity="0.9"/>
+    </g>
+    <circle r="${r * 0.38}" fill="url(#exp-core)"/>`;
+}
+
+function expandCover() {
+  const [cx, cy] = EXP_CENTER;
+  const far = Math.max(...EXP_GALAXIES.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+  // 멀리 있는 작은 은하들: 점처럼 보여도 함께 멀어진다
+  let seed = 53;
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const specks = Array.from({ length: 26 }, () => {
+    const [x, y] = [10 + random() * 340, 8 + random() * 174];
+    const red = Math.hypot(x - cx, y - cy) > 110;
+    return `<g class="cover__exp-drift" style="--exp-dx:${((x - cx) * 0.32).toFixed(1)}px;--exp-dy:${((y - cy) * 0.32).toFixed(1)}px">
+      <ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1.6 + random() * 1.6).toFixed(1)}" ry="${(0.9 + random()).toFixed(1)}" fill="${red ? "#ffb49a" : "#c8d6ff"}" opacity="${(0.35 + random() * 0.35).toFixed(2)}" transform="rotate(${Math.round(random() * 180)} ${x.toFixed(1)} ${y.toFixed(1)})"/>
+    </g>`;
+  }).join("");
+  const galaxies = EXP_GALAXIES.map(([x, y, r, kind, tilt]) => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const d = Math.hypot(dx, dy);
+    const [ux, uy] = [dx / d, dy / d];
+    const length = d * 0.2; // 화살표 길이 = 멀어지는 빠르기, 거리에 비례
+    const start = r + 3;
+    return `
+      <g class="cover__exp-drift" style="--exp-dx:${(dx * 0.32).toFixed(1)}px;--exp-dy:${(dy * 0.32).toFixed(1)}px">
+        <g transform="translate(${x} ${y})">
+          ${expGalaxy(r, kind, tilt, d / far)}
+          <path d="M ${(ux * start).toFixed(1)} ${(uy * start).toFixed(1)} L ${(ux * (start + length)).toFixed(1)} ${(uy * (start + length)).toFixed(1)}" stroke="#ffd9a0" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.85" marker-end="url(#exp-head)"/>
+        </g>
+      </g>`;
+  }).join("");
+  return `
+  <div class="cover cover--expand" aria-hidden="true">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="exp-core"><stop offset="0" stop-color="#fffaf0"/><stop offset="0.45" stop-color="#ffe2b0"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-halo-blue"><stop offset="0" stop-color="#9fb8ff" stop-opacity="0.45"/><stop offset="1" stop-color="#6a7cff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-halo-red"><stop offset="0" stop-color="#ff9a7a" stop-opacity="0.45"/><stop offset="1" stop-color="#ff5a4a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-ell-blue"><stop offset="0" stop-color="#fff6e8"/><stop offset="0.4" stop-color="#ffdcb4" stop-opacity="0.75"/><stop offset="1" stop-color="#ffc090" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-ell-red"><stop offset="0" stop-color="#ffe6d6"/><stop offset="0.4" stop-color="#ffa080" stop-opacity="0.75"/><stop offset="1" stop-color="#ff6a4a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-nebula"><stop offset="0" stop-color="#7a5cff" stop-opacity="0.35"/><stop offset="1" stop-color="#3a2a9a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-home"><stop offset="0" stop-color="#ffd34d" stop-opacity="0.35"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient>
+        <marker id="exp-head" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto">
+          <path d="M 0 0 L 6 3 L 0 6 Z" fill="#ffd9a0"/>
+        </marker>
+      </defs>
+      ${coverStars(41, 70)}
+      <ellipse cx="96" cy="70" rx="90" ry="40" fill="url(#exp-nebula)" opacity="0.5" transform="rotate(-18 96 70)"/>
+      <ellipse cx="276" cy="140" rx="100" ry="38" fill="url(#exp-nebula)" opacity="0.35" transform="rotate(12 276 140)"/>
+      ${specks}
+      ${galaxies}
+      <circle cx="${cx}" cy="${cy}" r="34" fill="url(#exp-home)"/>
+      <g transform="translate(${cx} ${cy})">${expGalaxy(18, "spiral", -25, 0)}</g>
+      <ellipse cx="${cx}" cy="${cy}" rx="28" ry="17" fill="none" stroke="#ffd34d" stroke-width="1.6" stroke-opacity="0.9"/>
+      <ellipse class="cover__exp-ping" cx="${cx}" cy="${cy}" rx="28" ry="17" fill="none" stroke="#ffd34d" stroke-width="1.4" style="transform-origin:${cx}px ${cy}px"/>
+      <text x="${cx}" y="${cy + 34}" text-anchor="middle" fill="#ffe08a">우리 은하</text>
+    </svg>
+  </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   jump: jumpCover,
@@ -395,4 +495,5 @@ export const covers = {
   blackhole: blackholeCover,
   address: addressCover,
   rocket: rocketCover,
+  expand: expandCover,
 };

@@ -195,9 +195,83 @@ function heatCover() {
     </div>`;
 }
 
+/* 열기구 풍선 옆모습: 입구(아래)에서 꼭대기(0, 0)까지의 오른쪽 윤곽. f(-1~1)를 곱하면 앞에서 본 경선이 된다 */
+const meridianUp = (f) => `M ${11 * f} 114 C ${26 * f} 94 ${54 * f} 78 ${54 * f} 52 C ${54 * f} 20 ${28 * f} 0 0 0`;
+const meridianDown = (f) => `C ${28 * f} 0 ${54 * f} 20 ${54 * f} 52 C ${54 * f} 78 ${26 * f} 94 ${11 * f} 114`;
+const ENVELOPE = `${meridianUp(-1)} ${meridianDown(1)} Z`;
+
+/** 열기구 하나: 세로 천 조각을 번갈아 칠하고 허리띠·불에 강한 아래 천·꼭대기 덮개를 두른다 (꼭대기가 원점, 입구가 y=114) */
+function balloonShape(id, palette, band, { burner = false } = {}) {
+  const edges = Array.from({ length: 9 }, (_, i) => Math.sin(((i - 4) / 8) * Math.PI));
+  const gores = edges
+    .slice(0, -1)
+    .map((f, i) => `<path d="${meridianUp(f)} ${meridianDown(edges[i + 1])} Z" fill="${palette[i % palette.length]}"/>`)
+    .join("");
+  const zig = Array.from({ length: 13 }, (_, i) => `${-54 + i * 9} ${i % 2 ? 46 : 54}`).join(" L ");
+  return `
+    <defs><clipPath id="bln-clip-${id}"><path d="${ENVELOPE}"/></clipPath></defs>
+    ${burner ? `<ellipse class="cover__bln-glow" cx="0" cy="104" rx="30" ry="22" fill="url(#bln-fire)"/>` : ""}
+    <g stroke="#3a2a2a" stroke-width="0.9" opacity="0.8"><path d="M -10 114 L -8 130 M 10 114 L 8 130 M -4 114 L -3 130 M 4 114 L 3 130"/></g>
+    ${burner ? `<path class="cover__bln-flame" d="M -3.5 125 Q -5 117 0 108 Q 5 117 3.5 125 Z" fill="url(#bln-flame)"/>` : ""}
+    <rect x="-6" y="124" width="12" height="3" rx="1" fill="#9aa1ad"/>
+    <g clip-path="url(#bln-clip-${id})">
+      ${gores}
+      <rect x="-60" y="43" width="120" height="14" fill="${band}"/>
+      <path d="M ${zig}" fill="none" stroke="#fff3dc" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="-60" y="105" width="120" height="12" fill="#3e383c"/>
+      <ellipse cx="0" cy="-2" rx="22" ry="7" fill="${band}"/>
+      <path d="${ENVELOPE}" fill="url(#bln-shade)"/>
+    </g>
+    <path d="${ENVELOPE}" fill="none" stroke="#2a1a2a" stroke-opacity="0.35" stroke-width="1.2"/>
+    <rect x="-9" y="130" width="18" height="13" rx="2.5" fill="url(#bln-basket)"/>
+    <rect x="-10" y="129" width="20" height="3" rx="1.5" fill="#5a3a22"/>`;
+}
+
+/** 열기구: 해 뜰 무렵 안개 낀 골짜기 위로 열기구가 떠오른다. 버너 불꽃이 풍선 속 공기를 데운다 */
+function balloonCover() {
+  const trees = [[24, 168, 1], [40, 172, 1.2], [300, 170, 1.1], [318, 166, 0.9], [336, 172, 1.2], [112, 176, 0.9]]
+    .map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M 0 -16 L 6 -2 L -6 -2 Z" fill="#2f5a3a"/><path d="M 0 -11 L 7 4 L -7 4 Z" fill="#284e32"/><rect x="-1" y="4" width="2" height="4" fill="#4a3020"/></g>`)
+    .join("");
+  return `
+    <div class="cover cover--balloon" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="bln-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a8e"/><stop offset="0.42" stop-color="#7c7ab8"/><stop offset="0.72" stop-color="#f0a98e"/><stop offset="1" stop-color="#ffd8a4"/></linearGradient>
+          <radialGradient id="bln-sun"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.16" stop-color="#ffe7a8"/><stop offset="0.3" stop-color="#ffc98a" stop-opacity="0.7"/><stop offset="1" stop-color="#ffb07a" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bln-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8fbf"/><stop offset="1" stop-color="#c9a6b4"/></linearGradient>
+          <linearGradient id="bln-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e7a86"/><stop offset="1" stop-color="#6f8a7a"/></linearGradient>
+          <linearGradient id="bln-meadow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86b05a"/><stop offset="1" stop-color="#3f6e34"/></linearGradient>
+          <radialGradient id="bln-mist" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff4ec" stop-opacity="0.75"/><stop offset="1" stop-color="#fff4ec" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bln-shade" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a0a2a" stop-opacity="0.42"/></radialGradient>
+          <radialGradient id="bln-fire"><stop offset="0" stop-color="#ffd07a" stop-opacity="0.95"/><stop offset="0.5" stop-color="#ff8a3a" stop-opacity="0.35"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bln-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5aa8ff"/><stop offset="0.35" stop-color="#ffb347"/><stop offset="1" stop-color="#fff2b0"/></linearGradient>
+          <linearGradient id="bln-basket" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c88a4a"/><stop offset="1" stop-color="#8a5a2a"/></linearGradient>
+        </defs>
+        <rect width="360" height="190" fill="url(#bln-sky)"/>
+        <circle cx="74" cy="132" r="78" fill="url(#bln-sun)"/>
+        <g fill="#ffd9c4" opacity="0.55"><ellipse cx="280" cy="34" rx="44" ry="3.5"/><ellipse cx="300" cy="42" rx="26" ry="2.5"/><ellipse cx="60" cy="50" rx="30" ry="2.5"/></g>
+        <!-- 멀리 떠 있는 다른 열기구들 -->
+        <g class="cover__bln-drift" transform="translate(300 52) scale(0.3)">${balloonShape("far1", ["#2f8ae0", "#ffffff", "#4cc38a", "#ffffff"], "#ff6a3d")}</g>
+        <g class="cover__bln-drift cover__bln-drift--slow" transform="translate(56 58) scale(0.22)">${balloonShape("far2", ["#8e4fd0", "#ffd34a"], "#ffffff")}</g>
+        <g transform="translate(250 104) scale(0.14)" opacity="0.85">${balloonShape("far3", ["#ff7f2a", "#fff1d6"], "#23407e")}</g>
+        <!-- 골짜기: 먼 산, 새벽 안개, 언덕, 풀밭 -->
+        <path d="M 0 142 Q 40 118 82 132 Q 120 112 168 130 Q 214 110 262 128 Q 312 112 360 126 L 360 190 L 0 190 Z" fill="url(#bln-far)"/>
+        <ellipse class="cover__bln-mist" cx="120" cy="146" rx="150" ry="12" fill="url(#bln-mist)"/>
+        <path d="M 0 160 Q 60 142 130 156 Q 200 168 260 150 Q 310 140 360 152 L 360 190 L 0 190 Z" fill="url(#bln-mid)"/>
+        <ellipse class="cover__bln-mist cover__bln-mist--b" cx="270" cy="160" rx="120" ry="9" fill="url(#bln-mist)"/>
+        <path d="M 0 174 Q 90 164 180 172 Q 270 180 360 168 L 360 190 L 0 190 Z" fill="url(#bln-meadow)"/>
+        ${trees}
+        <g fill="none" stroke="#3a2f4a" stroke-width="1.2" stroke-linecap="round" opacity="0.6"><path d="M 112 40 q 3 -3 6 0 q 3 -3 6 0"/><path d="M 126 50 q 2.5 -2.5 5 0 q 2.5 -2.5 5 0"/></g>
+        <!-- 버너로 데운 열기구가 떠오른다 -->
+        <g transform="translate(196 18)"><g class="cover__bln-float">${balloonShape("main", ["#e2393f", "#ffc22e", "#ff7f2a", "#fff1d6"], "#23407e", { burner: true })}</g></g>
+      </svg>
+    </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   water: waterCover,
   breeze: breezeCover,
   heat: heatCover,
+  balloon: balloonCover,
 };

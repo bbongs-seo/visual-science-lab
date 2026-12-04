@@ -159,6 +159,12 @@
   white-space: nowrap;
 }
 
+.term-tag--middle {
+  background: rgba(94, 224, 200, 0.14);
+  border-color: rgba(94, 224, 200, 0.55);
+  color: #9ff0e0;
+}
+
 .term-tag--extra {
   background: transparent;
   border-color: var(--line-strong);

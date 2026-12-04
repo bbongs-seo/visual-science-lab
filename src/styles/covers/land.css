@@ -184,6 +184,84 @@
   font-weight: 800;
 }
 
+/* 판: 맨틀이 빙글빙글 돌고, 바다판 줄무늬가 해구로 빨려 들어가고, 해구 쪽에서 지진이 반짝인다 */
+.cover.cover--plates {
+  background: #4a8fdc;
+}
+
+.cover__plt-flow {
+  stroke-dasharray: 10 8;
+  animation: cover-plt-flow 2.4s linear infinite;
+}
+
+@keyframes cover-plt-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.cover__plt-conveyor {
+  animation: cover-plt-conveyor 2.8s linear infinite;
+}
+
+@keyframes cover-plt-conveyor {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+.cover__plt-glow {
+  animation: cover-plt-glow 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes cover-plt-glow {
+  to {
+    opacity: 0.65;
+  }
+}
+
+.cover__plt-quake circle {
+  animation: cover-plt-quake 2.2s ease-in-out infinite;
+}
+
+@keyframes cover-plt-quake {
+  0%,
+  70%,
+  100% {
+    opacity: 0.35;
+  }
+  80% {
+    opacity: 1;
+  }
+}
+
+.cover__plt-smoke circle {
+  animation: cover-plt-smoke 2.4s ease-out infinite;
+}
+
+@keyframes cover-plt-smoke {
+  from {
+    transform: translate(0, 4px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(6px, -8px);
+    opacity: 0;
+  }
+}
+
+.cover__plt-label {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: #1c2a48;
+  stroke-width: 3px;
+}
+
 /* ---- 앞서 다시 그린 표지 (home.css 에서 옮김) ---- */
 
 /* 강: 위쪽은 하늘 */

@@ -25,7 +25,7 @@ function renderCard(lesson, next) {
     <a class="lesson-card${earned >= lesson.stars ? " is-complete" : ""}${next ? " is-next" : ""}" href="${lessonHref(lesson.id)}">
       ${renderCover(lesson.cover)}
       <div class="lesson-card__body">
-        <p class="lesson-card__tag"><span class="term-tag${lesson.grade === "심화" ? " term-tag--extra" : ""}">${lesson.grade}</span> ${lesson.unit}</p>
+        <p class="lesson-card__tag"><span class="term-tag${lesson.grade === "심화" ? " term-tag--extra" : lesson.grade.startsWith("중학교") ? " term-tag--middle" : ""}">${lesson.grade}</span> ${lesson.unit}</p>
         <h3 class="lesson-card__title">${lesson.title}</h3>
         <p class="lesson-card__question">${lesson.question}</p>
         <div class="lesson-card__foot">

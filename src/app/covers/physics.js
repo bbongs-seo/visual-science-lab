@@ -338,6 +338,103 @@ function rainbowCover() {
     </div>`;
 }
 
+const RGB_CENTER = { x: 170, y: 76 }; // 세 빛이 겹치는 스크린 가운데
+const RGB_SPOT_R = 33;
+const RGB_LIGHTS = [
+  { id: "r", color: "#ff2a1a", dir: [-0.866, 0.5], lamp: [104, 168] },
+  { id: "g", color: "#1aff3a", dir: [0, -1], lamp: [170, 176] },
+  { id: "b", color: "#2a5bff", dir: [0.866, 0.5], lamp: [236, 168] },
+].map((light) => ({ ...light, spot: [RGB_CENTER.x + light.dir[0] * 17, RGB_CENTER.y + light.dir[1] * 17] }));
+
+/** 무대 조명 하나: 스크린 위 제 빛 동그라미를 겨눈 둥근 통과 스탠드 */
+function rgbLamp({ id, color, lamp: [x, y], spot: [sx, sy] }) {
+  const angle = ((Math.atan2(sx - x, y - sy) * 180) / Math.PI).toFixed(1);
+  return `
+    <line x1="${x}" y1="${y}" x2="${x}" y2="${y + 14}" stroke="#8d93a6" stroke-width="1.6"/>
+    <ellipse cx="${x}" cy="${y + 14}" rx="8" ry="2.4" fill="#1d2030"/>
+    <g transform="translate(${x} ${y}) rotate(${angle})">
+      <rect x="-7" y="-9" width="14" height="17" rx="3" fill="url(#rgb-can)"/>
+      <rect x="-7.4" y="-1" width="14.8" height="2.2" fill="${color}"/>
+      <ellipse cx="0" cy="-9" rx="7" ry="2.4" fill="${color}"/>
+      <ellipse class="cover__rgb-glow" cx="0" cy="-10" rx="11" ry="5" fill="url(#rgb-glow-${id})"/>
+    </g>`;
+}
+
+/** 빛의 삼원색: 빨강·초록·파랑 조명이 어두운 스크린에 겹쳐 노랑·청록·자홍·하양이 생긴다. 오른쪽 휴대폰 돋보기 속 노란 해는 빨강·초록 점뿐이다 */
+function rgbCover() {
+  const { x: cx, y: cy } = RGB_CENTER;
+  const beams = RGB_LIGHTS.map(({ id, lamp: [x, y], spot: [sx, sy] }) => {
+    // 조명에서 동그라미 양쪽 가장자리로 퍼지는 빛줄기 (빛 방향에 수직인 두 점)
+    const [nx, ny] = [-(sy - y), sx - x].map((v) => v / Math.hypot(sx - x, sy - y));
+    const edge = (s) => `${(sx + nx * RGB_SPOT_R * 0.8 * s).toFixed(1)},${(sy + ny * RGB_SPOT_R * 0.8 * s).toFixed(1)}`;
+    return `<polygon class="cover__rgb-beam" points="${x - 3},${y - 9} ${x + 3},${y - 9} ${edge(1)} ${edge(-1)}" fill="url(#rgb-beam-${id})"/>`;
+  }).join("");
+  const spots = RGB_LIGHTS.map(({ id, spot: [sx, sy], dir: [dx, dy] }) =>
+    `<circle class="cover__rgb-spot" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${RGB_SPOT_R}" fill="url(#rgb-spot-${id})" style="--dx:${dx * 6}px;--dy:${dy * 6}px"/>`).join("");
+  // 돋보기 속 부분 화소: 노란 해라서 빨강·초록만 켜지고 파랑은 꺼져 있다
+  const subpixels = [];
+  for (let row = 0; row < 4; row += 1) {
+    for (let col = 0; col < 4; col += 1) {
+      ["#ff3a2a", "#3aff4a", "#1a2450"].forEach((fill, k) => {
+        subpixels.push(`<rect x="${(306 + col * 9 + k * 3).toFixed(1)}" y="${66 + row * 9}" width="2.3" height="7.4" rx="0.8" fill="${fill}"/>`);
+      });
+    }
+  }
+  return `
+    <div class="cover cover--rgb" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="rgb-room" cx="0.45" cy="0.35" r="0.85"><stop offset="0" stop-color="#1c1838"/><stop offset="1" stop-color="#06070f"/></radialGradient>
+          <linearGradient id="rgb-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a22"/><stop offset="1" stop-color="#140d0a"/></linearGradient>
+          <radialGradient id="rgb-pool" gradientUnits="userSpaceOnUse" cx="170" cy="170" r="110"><stop offset="0" stop-color="#ffe2b8" stop-opacity="0.22"/><stop offset="1" stop-color="#ffe2b8" stop-opacity="0"/></radialGradient>
+          <linearGradient id="rgb-curtain" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1a1230"/><stop offset="0.25" stop-color="#3a2866"/><stop offset="0.5" stop-color="#1c1434"/><stop offset="0.75" stop-color="#36255f"/><stop offset="1" stop-color="#160f2a"/>
+          </linearGradient>
+          <linearGradient id="rgb-can" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a1c26"/><stop offset="0.45" stop-color="#5a6074"/><stop offset="1" stop-color="#14161e"/></linearGradient>
+          ${RGB_LIGHTS.map(({ id, color, lamp: [x, y], spot: [sx, sy] }) => `
+          <radialGradient id="rgb-spot-${id}"><stop offset="0" stop-color="${color}"/><stop offset="0.9" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>
+          <radialGradient id="rgb-glow-${id}"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="0.35" stop-color="${color}" stop-opacity="0.8"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>
+          <linearGradient id="rgb-beam-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}"><stop offset="0" stop-color="${color}" stop-opacity="0.6"/><stop offset="0.6" stop-color="${color}" stop-opacity="0.14"/><stop offset="0.85" stop-color="${color}" stop-opacity="0"/></linearGradient>`).join("")}
+          <linearGradient id="rgb-phone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f55"/><stop offset="1" stop-color="#0d0f16"/></linearGradient>
+          <linearGradient id="rgb-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="0.5" stop-color="#d9a441"/><stop offset="1" stop-color="#7a5418"/></linearGradient>
+          <radialGradient id="rgb-shine" cx="0.3" cy="0.25" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+          <clipPath id="rgb-screen"><rect x="76" y="16" width="188" height="122" rx="2"/></clipPath>
+          <clipPath id="rgb-lens"><circle cx="321" cy="83" r="15"/></clipPath>
+        </defs>
+        <rect width="360" height="190" fill="url(#rgb-room)"/>
+        <path d="M 0 0 H 30 Q 24 80 34 160 H 0 Z" fill="url(#rgb-curtain)"/>
+        <rect y="150" width="360" height="40" fill="url(#rgb-floor)"/>
+        <g stroke="#000" stroke-opacity="0.28" stroke-width="0.8"><line x1="0" y1="160" x2="360" y2="160"/><line x1="0" y1="173" x2="360" y2="173"/></g>
+        <rect y="150" width="360" height="40" fill="url(#rgb-pool)"/>
+        <rect x="72" y="12" width="196" height="130" rx="4" fill="#20232f"/>
+        <rect x="84" y="142" width="3" height="10" fill="#20232f"/><rect x="253" y="142" width="3" height="10" fill="#20232f"/>
+        <g clip-path="url(#rgb-screen)" class="cover__rgb-mix">
+          <rect x="76" y="16" width="188" height="122" fill="#111320"/>
+          ${spots}
+        </g>
+        <g class="cover__rgb-mix">${beams}</g>
+        ${RGB_LIGHTS.map(rgbLamp).join("")}
+        <rect x="282" y="148" width="64" height="18" rx="3" fill="#2c3044"/><rect x="282" y="148" width="64" height="3" fill="#454b66"/>
+        <rect x="288" y="52" width="52" height="98" rx="8" fill="url(#rgb-phone)" transform="rotate(-6 314 101)"/>
+        <g transform="rotate(-6 314 101)" shape-rendering="crispEdges">
+          <rect x="292" y="58" width="44" height="86" fill="#1f4bff"/>
+          <circle cx="322" cy="79" r="9" fill="#ffe43a" shape-rendering="auto"/>
+          <path d="M 296 94 h 4 v -3 h 8 v 3 h 4 v 4 h -16 Z" fill="#ffffff"/>
+          <rect x="292" y="108" width="44" height="10" fill="#2ee6f0"/>
+          <rect x="292" y="118" width="44" height="26" fill="#2fd14a"/>
+          <path d="M 298 126 h 3 v 3 h 3 v 3 h -3 v 3 h -3 v -3 h -3 v -3 h 3 Z" fill="#ff3cf0"/>
+          <path d="M 324 124 h 3 v 3 h 3 v 3 h -3 v 3 h -3 v -3 h -3 v -3 h 3 Z" fill="#ff2a1a"/>
+        </g>
+        <g class="cover__rgb-lens">
+          <g clip-path="url(#rgb-lens)"><rect x="304" y="66" width="36" height="36" fill="#05060a"/>${subpixels.join("")}<circle cx="321" cy="83" r="15" fill="url(#rgb-shine)"/></g>
+          <circle cx="321" cy="83" r="15.5" fill="none" stroke="url(#rgb-brass)" stroke-width="3.2"/>
+          <line x1="332" y1="94" x2="345" y2="108" stroke="#5a2f1c" stroke-width="4.4" stroke-linecap="round"/>
+          <line x1="332" y1="94" x2="335" y2="97.5" stroke="url(#rgb-brass)" stroke-width="4.4"/>
+        </g>
+      </svg>
+    </div>`;
+}
+
 /** cover.kind → 표지 HTML */
 export const covers = {
   wing: wingCover,
@@ -345,4 +442,5 @@ export const covers = {
   sound: soundCover,
   sky: skyCover,
   rainbow: rainbowCover,
+  rgb: rgbCover,
 };
