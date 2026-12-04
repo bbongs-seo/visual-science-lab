@@ -4,7 +4,10 @@ import { createEarth, createMoon, createPin, createStars, createSun, latLonToVec
 import { ADDRESS } from "../../../shared/cosmos.js";
 
 const ZOOM = 7; // 한 단계 넘어갈 때 보여 주는 확대 배율 (실제는 수천~수만 배)
-const TRANSITION = 1.4; // 넘어가는 데 걸리는 시간(초)
+const DEEPEST = ADDRESS.length - 1;
+const PINCH_TO_LEVEL = 1.6; // 카메라를 ZOOM 배 물린 만큼이면 몇 단계를 넘어가는지 (손가락을 덜 벌려도 넘어가게)
+const SNAP_AFTER = 0.5; // 손을 뗀 뒤 이만큼(초) 지나면 가까운 단계에 내려앉는다
+const GLIDE = 5; // 목표 깊이를 따라가는 빠르기 (클수록 빨리 붙는다)
 const KOREA = { lat: 36.5, lon: 127.8 };
 
 /** 은하: 나선 팔에 점을 흩뿌린다 */
@@ -48,6 +51,7 @@ export function createScene({ canvas, overlay, complete }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   const controls = createOrbitControls(camera, canvas, { minDistance: 4, maxDistance: 30 });
+  controls.zoomSpeed = 2; // 휠·핀치가 단계를 넘기므로 다른 장면보다 시원하게
   const framing = {
     direction: new THREE.Vector3(0, 0.5, 1).normalize(),
     wideTargetX: 0,
@@ -68,11 +72,16 @@ export function createScene({ canvas, overlay, complete }) {
   const levels = ADDRESS.map(() => ({ group: new THREE.Group(), here: new THREE.Vector3(), touches: [], labels: [] }));
   const label = (level, text, position, modifier = "season") => levels[level].labels.push({ label: createLabel(overlay, text, modifier), position });
 
-  // 0. 대한민국: 지구를 가까이, 우리나라가 앞을 보게
+  // 0. 대한민국: 지구를 가까이, 우리나라가 앞을 보고 북쪽이 화면 위를 향하게 (지도처럼 위=북, 오른쪽=동)
   {
     const earth = createEarth(3, toCamera);
     const korea = latLonToVector3(KOREA.lat, KOREA.lon, 1).normalize();
-    earth.mesh.quaternion.setFromUnitVectors(korea, toCamera);
+    const up = new THREE.Vector3(0, 1, 0);
+    const north = up.clone().addScaledVector(korea, -korea.dot(up)).normalize(); // 우리나라에서 북극 쪽
+    const screenUp = up.clone().addScaledVector(toCamera, -toCamera.dot(up)).normalize(); // 카메라에서 본 화면 위쪽
+    const from = new THREE.Matrix4().makeBasis(korea, north, korea.clone().cross(north));
+    const to = new THREE.Matrix4().makeBasis(toCamera, screenUp, toCamera.clone().cross(screenUp));
+    earth.mesh.quaternion.setFromRotationMatrix(to.multiply(from.transpose()));
     earth.mesh.add(createPin(latLonToVector3(KOREA.lat, KOREA.lon, 3), { height: 0.35 }).pin);
     const home = touch(0.6, { id: "home", title: "🏠 우리 집, 대한민국", text: "우리 우주 주소의 첫 줄이에요. 대한민국은 지구의 북반구, 아시아 대륙 동쪽 끝에 있어요." });
     home.position.copy(latLonToVector3(KOREA.lat, KOREA.lon, 3.1));
@@ -197,19 +206,19 @@ export function createScene({ canvas, overlay, complete }) {
   const hudAddress = hud.querySelector(".address");
 
   const pickTargets = [];
-  let current = 0; // 지금 보이는(또는 떠나는) 단계
-  let move = null; // { from, to, e }
   const anchor = new THREE.Vector3();
+  // 깊이: 0 = 대한민국 … 5 = 국부 은하군. 사이 값이면 두 단계 사이를 넘어가는 중이다
+  let depth = 0;
+  let goal = 0; // 깊이가 따라갈 값 (막대·휠·핀치가 정한다)
+  let written = 0; // 장면이 막대에 마지막으로 쓴 값. 다르면 아이가 막대를 움직인 것이다
+  let idle = 0; // 마지막으로 휠·핀치·막대를 움직인 뒤 지난 시간
+  let heading = 1; // 마지막으로 움직인 쪽 (+1 바깥, -1 안쪽): 손을 떼면 이쪽 단계로 내려앉는다
+  let shown = -1; // 정보판에 쓴 단계
+  let recenter = false; // 막대로 단계를 옮기면 확대해 둔 카메라를 처음 거리로 천천히 돌려놓는다 (그 거리를 깊이로 착각하지 않게)
 
-  function settle(index) {
-    current = index;
-    move = null;
-    levels.forEach((level, i) => {
-      level.group.position.set(0, 0, 0);
-      level.group.scale.setScalar(1);
-      setOpacity(level, i === index ? 1 : 0);
-    });
-    pickTargets.splice(0, pickTargets.length, ...levels[index].touches); // 숨은 단계의 물체는 눌리지 않게
+  /** 정보판·누를 수 있는 물체·미션을 이 단계에 맞춘다 */
+  function arrive(index) {
+    shown = index;
     const a = ADDRESS[index];
     hudValue.textContent = a.name;
     hudSub.textContent = a.size;
@@ -218,23 +227,38 @@ export function createScene({ canvas, overlay, complete }) {
       .reverse()
       .join(" › ");
     hud.dataset.time = index >= 4 ? "sunset" : "day";
-    if (a.id === "milkyway") complete("milkyway");
-    if (a.id === "localgroup") complete("localgroup");
   }
-  settle(0);
 
-  /** 넘어가는 중: 바깥 단계는 ZOOM 배 크기에서 1배로, 안쪽 단계는 바깥 단계의 here 로 줄어든다 */
-  function place(e) {
-    const outer = levels[Math.max(move.from, move.to)];
-    const inner = levels[Math.min(move.from, move.to)];
-    const ease = e * e * (3 - 2 * e);
-    const s = THREE.MathUtils.lerp(ZOOM, 1, ease);
+  /** 두 단계 사이(e = 0~1): 바깥 단계는 ZOOM 배 크기에서 1배로, 안쪽 단계는 바깥 단계의 here 로 줄어든다.
+     크기를 지수로 바꿔 카메라를 일정하게 물리는 것처럼 보이고, 안쪽 단계는 늘 바깥 단계의 1/ZOOM 크기로 here 에 붙어 있다 */
+  function place(index, e) {
+    const inner = levels[index];
+    const outer = levels[index + 1];
+    const s = ZOOM ** (1 - e);
     outer.group.scale.setScalar(s);
-    outer.group.position.copy(outer.here).multiplyScalar(-s).addScaledVector(outer.here, ease);
-    inner.group.scale.setScalar(THREE.MathUtils.lerp(1, 1 / ZOOM, ease));
-    inner.group.position.copy(outer.here).multiplyScalar(ease);
-    setOpacity(inner, 1 - THREE.MathUtils.smoothstep(ease, 0.35, 0.95));
-    setOpacity(outer, THREE.MathUtils.smoothstep(ease, 0.05, 0.6));
+    outer.group.position.copy(outer.here).multiplyScalar(e - s);
+    inner.group.scale.setScalar(ZOOM ** -e);
+    inner.group.position.copy(outer.here).multiplyScalar(e);
+    levels.forEach((level, i) => {
+      if (i !== index && i !== index + 1) setOpacity(level, 0);
+    });
+    setOpacity(inner, 1 - THREE.MathUtils.smoothstep(e, 0.35, 0.95));
+    setOpacity(outer, THREE.MathUtils.smoothstep(e, 0.05, 0.6));
+  }
+
+  /** 휠·핀치로 카메라가 처음 거리에서 멀어진(가까워진) 만큼을 깊이로 바꾸고 카메라는 제자리로 돌려놓는다.
+     가장 안쪽에서 더 다가가거나 가장 바깥에서 더 물러나는 몫은 그냥 카메라 거리로 남긴다 */
+  function zoomToDepth() {
+    const framed = controls.framedDistance;
+    const steps = (Math.log(controls.getDistance() / framed) / Math.log(ZOOM)) * PINCH_TO_LEVEL;
+    if (Math.abs(steps) < 1e-4 || (steps > 0 && goal >= DEEPEST) || (steps < 0 && goal <= 0)) return;
+    const next = THREE.MathUtils.clamp(goal + steps, 0, DEEPEST);
+    const left = steps - (next - goal);
+    heading = Math.sign(steps);
+    depth = goal = next;
+    written = goal;
+    idle = 0;
+    camera.position.sub(controls.target).setLength(framed * ZOOM ** (left / PINCH_TO_LEVEL)).add(controls.target);
   }
 
   return {
@@ -250,24 +274,57 @@ export function createScene({ canvas, overlay, complete }) {
     },
 
     update(dt, state) {
-      const target = Math.round(state.slider);
-      if (!move && target !== current) {
-        move = { from: current, to: current + Math.sign(target - current), t: 0 };
-        pickTargets.length = 0;
-      }
-      if (move) {
-        move.t = Math.min(move.t + dt / TRANSITION, 1);
-        const outward = move.to > move.from;
-        place(outward ? move.t : 1 - move.t);
-        if (move.t >= 1) settle(move.to); // 여러 단계를 한 번에 옮겼으면 다음 프레임에 이어서 간다
+      // 아이가 막대를 움직였으면 그 값으로 간다 (장면이 쓴 값이면 그대로)
+      if (state.slider !== written) {
+        heading = Math.sign(state.slider - goal) || heading;
+        goal = written = state.slider;
+        idle = 0;
+        recenter = true;
       }
       controls.update();
+      if (recenter) {
+        const framed = controls.framedDistance;
+        const distance = controls.getDistance();
+        const next = distance + (framed - distance) * (1 - Math.exp(-dt * GLIDE * 1.5));
+        recenter = Math.abs(next - framed) > 0.01;
+        camera.position.sub(controls.target).setLength(recenter ? next : framed).add(controls.target);
+      } else {
+        zoomToDepth();
+      }
+
+      // 손을 떼면 움직이던 쪽 단계로 내려앉는다 (조금만 넘어갔으면 되돌아온다)
+      idle += dt;
+      if (idle > SNAP_AFTER && goal !== Math.round(goal)) {
+        const frac = goal - Math.floor(goal);
+        goal = heading > 0 ? (frac > 0.2 ? Math.ceil(goal) : Math.floor(goal)) : frac < 0.8 ? Math.floor(goal) : Math.ceil(goal);
+      }
+      depth += (goal - depth) * (1 - Math.exp(-dt * GLIDE));
+      if (Math.abs(goal - depth) < 0.002) depth = goal;
+      state.slider = written = goal;
+
+      const index = Math.min(Math.floor(depth), DEEPEST - 1);
+      const still = depth === Math.round(depth);
+      const near = Math.round(depth);
+      if (still) {
+        levels.forEach((level, i) => {
+          level.group.position.set(0, 0, 0);
+          level.group.scale.setScalar(1);
+          setOpacity(level, i === near ? 1 : 0);
+        });
+      } else {
+        place(index, depth - index);
+      }
+      if (near !== shown) arrive(near);
+      const touchable = still ? levels[near].touches : [];
+      if (pickTargets[0] !== touchable[0]) pickTargets.splice(0, pickTargets.length, ...touchable); // 숨은 단계의 물체는 눌리지 않게
+      if (still && ADDRESS[near].id === "milkyway") complete("milkyway");
+      if (still && ADDRESS[near].id === "localgroup") complete("localgroup");
 
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       levels.forEach((level, i) =>
         level.labels.forEach(({ label: l, position }) => {
-          l.place(i === current && !move ? position() : anchor.set(0, -999, 0), camera, width, height, i === current && !move);
+          l.place(i === near && still ? position() : anchor.set(0, -999, 0), camera, width, height, i === near && still);
         })
       );
     },
