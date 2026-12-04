@@ -387,102 +387,119 @@ const rocketCover = () => `
     </svg>
   </div>`;
 
-/* 점점 커지는 우주: 가운데 우리 은하에서 다른 은하들이 사방으로 멀어진다. 멀수록 화살표가 길고 빛이 붉다 */
-const EXP_CENTER = [180, 92];
-// [x, y, 반지름, 모양, 기울기]. 가운데에서 멀수록 더 빨리 멀어진다 (허블 법칙)
-const EXP_GALAXIES = [
-  [128, 58, 12, "spiral", -20],
-  [240, 122, 11, "elliptical", 0],
-  [222, 42, 10, "spiral", 30],
-  [112, 136, 11, "spiral", 15],
-  [300, 62, 13, "spiral", -35],
-  [56, 86, 11, "elliptical", 0],
-  [296, 162, 10, "spiral", 50],
-  [50, 162, 10, "spiral", -10],
-  [338, 116, 8, "elliptical", 0],
-  [22, 32, 9, "spiral", 25],
-  [168, 172, 8, "spiral", 70],
+/* 점점 커지는 우주: 은하 스티커를 붙인 풍선이 부풀면 스티커 사이가 벌어진다(스티커 크기는 그대로). 뒤쪽 먼 은하는 붉고 더 멀리 물러난다 */
+const EXP = { x: 180, y: 86, rx: 54, ry: 58, grow: 0.18 };
+// 풍선 위 은하 스티커 [풍선 가운데에서 dx, dy, 반지름, 기울기]
+const EXP_STICKERS = [
+  [-23, -20, 15, -20],
+  [23, -29, 11, 40],
+  [26, 9, 14, 10],
+  [-25, 23, 11, -50],
+  [3, 37, 9, 70],
+];
+// 뒤쪽 먼 은하 [x, y, 반지름, 기울기, 색]. 멀리 있을수록 붉다
+const EXP_FAR = [
+  [44, 44, 15, -25, "blue"],
+  [318, 40, 11, 35, "red"],
+  [306, 146, 15, -15, "red"],
+  [58, 150, 9, 60, "red"],
 ];
 
 /** 나선 팔 하나: 가운데에서 바깥으로 감기는 곡선 */
 const expArm = (r, turn) =>
   `M ${Array.from({ length: 16 }, (_, k) => {
     const t = k / 15;
-    const a = turn + t * 3.4;
+    const a = turn + t * 4.2;
     return `${(Math.cos(a) * r * (0.15 + 0.85 * t)).toFixed(2)} ${(Math.sin(a) * r * (0.15 + 0.85 * t)).toFixed(2)}`;
   }).join(" L ")}`;
 
-/** 은하 하나. red 는 0(푸르스름) ~ 1(붉음): 먼 은하일수록 빛이 붉게 보인다 */
-function expGalaxy(r, kind, tilt, red) {
-  const tone = red > 0.5 ? "red" : "blue";
-  if (kind === "elliptical") {
-    return `<ellipse rx="${r * 1.5}" ry="${r * 1.1}" fill="url(#exp-halo-${tone})"/><ellipse rx="${r}" ry="${r * 0.72}" fill="url(#exp-ell-${tone})" transform="rotate(${tilt})"/>`;
-  }
-  const arm = red > 0.5 ? "#ffc2a0" : "#cfe0ff";
+/** 정면에서 본 나선 은하 하나 (원점 기준) */
+const expGalaxy = (r, tone) => {
+  const arm = { blue: "#d6e4ff", red: "#ffb9a0" }[tone];
+  const arms = (w, o) => [0, Math.PI].map((turn) => `<path d="${expArm(r, turn)}" stroke="${arm}" stroke-width="${w}" stroke-opacity="${o}"/>`).join("");
   return `
-    <circle r="${r * 1.6}" fill="url(#exp-halo-${tone})"/>
-    <g transform="rotate(${tilt}) scale(1 0.62)" fill="none" stroke-linecap="round">
-      <path d="${expArm(r, 0)}" stroke="${arm}" stroke-width="${r * 0.5}" stroke-opacity="0.22"/>
-      <path d="${expArm(r, Math.PI)}" stroke="${arm}" stroke-width="${r * 0.5}" stroke-opacity="0.22"/>
-      <path d="${expArm(r, 0)}" stroke="${arm}" stroke-width="1.1" stroke-opacity="0.9"/>
-      <path d="${expArm(r, Math.PI)}" stroke="${arm}" stroke-width="1.1" stroke-opacity="0.9"/>
-    </g>
-    <circle r="${r * 0.38}" fill="url(#exp-core)"/>`;
+    <circle r="${r * 1.7}" fill="url(#exp-glow-${tone})"/>
+    <circle r="${r * 0.9}" fill="url(#exp-glow-${tone})"/>
+    <g fill="none" stroke-linecap="round">${arms(r * 0.6, 0.3)}${arms(r * 0.14 + 0.7, 0.95)}</g>
+    <circle r="${r * 0.42}" fill="url(#exp-core-${tone})"/>`;
+};
+
+/** 풍선 위 스티커: 가장자리로 갈수록 풍선 곡면에 눌려 납작해 보인다. 부풀 때 가운데에서 거리에 비례해 밀려난다 */
+const expSticker = ([dx, dy, r, tilt]) => {
+  const d = Math.hypot(dx / EXP.rx, dy / EXP.ry);
+  const squash = Math.max(0.45, Math.sqrt(1 - d * d)).toFixed(2);
+  const angle = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+  return `
+    <g class="cover__exp-drift" style="--exp-dx:${(dx * EXP.grow).toFixed(1)}px;--exp-dy:${(dy * EXP.grow).toFixed(1)}px">
+      <g transform="translate(${EXP.x + dx} ${EXP.y + dy}) rotate(${angle}) scale(${squash} 1) rotate(${tilt - angle})">${expGalaxy(r, "blue")}</g>
+    </g>`;
+};
+
+/** 뒤쪽 먼 은하: 비스듬히 누운 원반. 풍선과 같은 박자로 거리에 비례해 바깥으로 물러난다 */
+const expFar = ([x, y, r, tilt, tone]) => `
+  <g class="cover__exp-drift" style="--exp-dx:${((x - EXP.x) * 0.12).toFixed(1)}px;--exp-dy:${((y - EXP.y) * 0.12).toFixed(1)}px">
+    <g transform="translate(${x} ${y}) rotate(${tilt}) scale(1 0.5)">${expGalaxy(r, tone)}</g>
+  </g>`;
+
+/** 풍선 겉의 위도·경도 선: 부풀면 함께 늘어난다 */
+function expGrid() {
+  const { x, y, rx, ry } = EXP;
+  const meridians = [0.5, 0.87].map((s) => `<ellipse cx="${x}" cy="${y}" rx="${(rx * s).toFixed(1)}" ry="${ry}"/>`).join("");
+  const parallels = [-0.5, 0, 0.5].map((s) => {
+    const w = rx * Math.sqrt(1 - s * s);
+    const py = y + ry * s;
+    return `<path d="M ${(x - w).toFixed(1)} ${py.toFixed(1)} A ${w.toFixed(1)} ${(w * 0.22).toFixed(1)} 0 0 0 ${(x + w).toFixed(1)} ${py.toFixed(1)}"/>`;
+  }).join("");
+  return `<g fill="none" stroke="#e6e4ff" stroke-width="0.7" stroke-opacity="0.2" clip-path="url(#exp-clip)">${meridians}<line x1="${x}" y1="${y - ry}" x2="${x}" y2="${y + ry}"/>${parallels}</g>`;
 }
 
 function expandCover() {
-  const [cx, cy] = EXP_CENTER;
-  const far = Math.max(...EXP_GALAXIES.map(([x, y]) => Math.hypot(x - cx, y - cy)));
-  // 멀리 있는 작은 은하들: 점처럼 보여도 함께 멀어진다
-  let seed = 53;
-  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const specks = Array.from({ length: 26 }, () => {
-    const [x, y] = [10 + random() * 340, 8 + random() * 174];
-    const red = Math.hypot(x - cx, y - cy) > 110;
-    return `<g class="cover__exp-drift" style="--exp-dx:${((x - cx) * 0.32).toFixed(1)}px;--exp-dy:${((y - cy) * 0.32).toFixed(1)}px">
-      <ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1.6 + random() * 1.6).toFixed(1)}" ry="${(0.9 + random()).toFixed(1)}" fill="${red ? "#ffb49a" : "#c8d6ff"}" opacity="${(0.35 + random() * 0.35).toFixed(2)}" transform="rotate(${Math.round(random() * 180)} ${x.toFixed(1)} ${y.toFixed(1)})"/>
-    </g>`;
-  }).join("");
-  const galaxies = EXP_GALAXIES.map(([x, y, r, kind, tilt]) => {
-    const dx = x - cx;
-    const dy = y - cy;
-    const d = Math.hypot(dx, dy);
-    const [ux, uy] = [dx / d, dy / d];
-    const length = d * 0.2; // 화살표 길이 = 멀어지는 빠르기, 거리에 비례
-    const start = r + 3;
-    return `
-      <g class="cover__exp-drift" style="--exp-dx:${(dx * 0.32).toFixed(1)}px;--exp-dy:${(dy * 0.32).toFixed(1)}px">
-        <g transform="translate(${x} ${y})">
-          ${expGalaxy(r, kind, tilt, d / far)}
-          <path d="M ${(ux * start).toFixed(1)} ${(uy * start).toFixed(1)} L ${(ux * (start + length)).toFixed(1)} ${(uy * (start + length)).toFixed(1)}" stroke="#ffd9a0" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.85" marker-end="url(#exp-head)"/>
-        </g>
-      </g>`;
-  }).join("");
+  const { x, y, rx, ry, grow } = EXP;
+  const body = `M ${x} ${y - ry} C ${x + rx * 0.6} ${y - ry} ${x + rx} ${y - ry * 0.62} ${x + rx} ${y - 6} C ${x + rx} ${y + ry * 0.42} ${x + rx * 0.56} ${y + ry * 0.9} ${x} ${y + ry} C ${x - rx * 0.56} ${y + ry * 0.9} ${x - rx} ${y + ry * 0.42} ${x - rx} ${y - 6} C ${x - rx} ${y - ry * 0.62} ${x - rx * 0.6} ${y - ry} ${x} ${y - ry} Z`;
+  const knotY = y + ry;
   return `
   <div class="cover cover--expand" aria-hidden="true">
     <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <radialGradient id="exp-core"><stop offset="0" stop-color="#fffaf0"/><stop offset="0.45" stop-color="#ffe2b0"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
-        <radialGradient id="exp-halo-blue"><stop offset="0" stop-color="#9fb8ff" stop-opacity="0.45"/><stop offset="1" stop-color="#6a7cff" stop-opacity="0"/></radialGradient>
-        <radialGradient id="exp-halo-red"><stop offset="0" stop-color="#ff9a7a" stop-opacity="0.45"/><stop offset="1" stop-color="#ff5a4a" stop-opacity="0"/></radialGradient>
-        <radialGradient id="exp-ell-blue"><stop offset="0" stop-color="#fff6e8"/><stop offset="0.4" stop-color="#ffdcb4" stop-opacity="0.75"/><stop offset="1" stop-color="#ffc090" stop-opacity="0"/></radialGradient>
-        <radialGradient id="exp-ell-red"><stop offset="0" stop-color="#ffe6d6"/><stop offset="0.4" stop-color="#ffa080" stop-opacity="0.75"/><stop offset="1" stop-color="#ff6a4a" stop-opacity="0"/></radialGradient>
-        <radialGradient id="exp-nebula"><stop offset="0" stop-color="#7a5cff" stop-opacity="0.35"/><stop offset="1" stop-color="#3a2a9a" stop-opacity="0"/></radialGradient>
-        <radialGradient id="exp-home"><stop offset="0" stop-color="#ffd34d" stop-opacity="0.35"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient>
-        <marker id="exp-head" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto">
-          <path d="M 0 0 L 6 3 L 0 6 Z" fill="#ffd9a0"/>
-        </marker>
+        <radialGradient id="exp-core-blue"><stop offset="0" stop-color="#fffdf6"/><stop offset="0.4" stop-color="#ffeac4"/><stop offset="1" stop-color="#ffc98a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-core-red"><stop offset="0" stop-color="#fff0e6"/><stop offset="0.4" stop-color="#ffb38f"/><stop offset="1" stop-color="#ff6a4a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-glow-blue"><stop offset="0" stop-color="#c4d4ff" stop-opacity="0.7"/><stop offset="1" stop-color="#6a7cff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-glow-red"><stop offset="0" stop-color="#ff9a7a" stop-opacity="0.7"/><stop offset="1" stop-color="#ff4a3a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-nebula-a"><stop offset="0" stop-color="#8a4cff" stop-opacity="0.4"/><stop offset="1" stop-color="#3a1a9a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-nebula-b"><stop offset="0" stop-color="#ff5a9a" stop-opacity="0.28"/><stop offset="1" stop-color="#8a1a5a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-aura"><stop offset="0.45" stop-color="#8f86ff" stop-opacity="0.5"/><stop offset="1" stop-color="#5a3cff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="exp-skin" cx="0.36" cy="0.3" r="0.78">
+          <stop offset="0" stop-color="#cfcbff"/><stop offset="0.2" stop-color="#7d74ff"/><stop offset="0.55" stop-color="#3a2fc4"/><stop offset="0.85" stop-color="#1c1272"/><stop offset="1" stop-color="#110a4a"/>
+        </radialGradient>
+        <radialGradient id="exp-shade" cx="0.36" cy="0.3" r="0.8">
+          <stop offset="0.4" stop-color="#0a0530" stop-opacity="0"/><stop offset="1" stop-color="#0a0530" stop-opacity="0.75"/>
+        </radialGradient>
+        <linearGradient id="exp-rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0.5" stop-color="#ff8fd0" stop-opacity="0"/><stop offset="0.8" stop-color="#ff9ad6" stop-opacity="0.95"/><stop offset="1" stop-color="#ffe0f0"/>
+        </linearGradient>
+        <radialGradient id="exp-shine"><stop offset="0" stop-color="#fff" stop-opacity="0.6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <clipPath id="exp-clip"><path d="${body}"/></clipPath>
       </defs>
-      ${coverStars(41, 70)}
-      <ellipse cx="96" cy="70" rx="90" ry="40" fill="url(#exp-nebula)" opacity="0.5" transform="rotate(-18 96 70)"/>
-      <ellipse cx="276" cy="140" rx="100" ry="38" fill="url(#exp-nebula)" opacity="0.35" transform="rotate(12 276 140)"/>
-      ${specks}
-      ${galaxies}
-      <circle cx="${cx}" cy="${cy}" r="34" fill="url(#exp-home)"/>
-      <g transform="translate(${cx} ${cy})">${expGalaxy(18, "spiral", -25, 0)}</g>
-      <ellipse cx="${cx}" cy="${cy}" rx="28" ry="17" fill="none" stroke="#ffd34d" stroke-width="1.6" stroke-opacity="0.9"/>
-      <ellipse class="cover__exp-ping" cx="${cx}" cy="${cy}" rx="28" ry="17" fill="none" stroke="#ffd34d" stroke-width="1.4" style="transform-origin:${cx}px ${cy}px"/>
-      <text x="${cx}" y="${cy + 34}" text-anchor="middle" fill="#ffe08a">우리 은하</text>
+      ${coverStars(41, 80)}
+      <ellipse cx="80" cy="60" rx="110" ry="48" fill="url(#exp-nebula-a)" transform="rotate(-18 80 60)"/>
+      <ellipse cx="290" cy="138" rx="110" ry="44" fill="url(#exp-nebula-b)" transform="rotate(14 290 138)"/>
+      ${EXP_FAR.map(expFar).join("")}
+      <g class="cover__exp-inflate" style="transform-origin:${x}px ${y}px;--exp-scale:${1 + grow}">
+        <ellipse cx="${x}" cy="${y}" rx="${rx * 1.6}" ry="${ry * 1.5}" fill="url(#exp-aura)"/>
+        <path d="M ${x} ${knotY + 6} q 7 12 0 24 t 2 30" fill="none" stroke="#c9c4ff" stroke-width="1.1" stroke-opacity="0.6"/>
+        <path d="M ${x - 5} ${knotY + 7} L ${x} ${knotY - 1} L ${x + 5} ${knotY + 7} Q ${x} ${knotY + 9} ${x - 5} ${knotY + 7} Z" fill="#2c2296" stroke="#7d76ff" stroke-width="0.6"/>
+        <path d="${body}" fill="url(#exp-skin)"/>
+        ${expGrid()}
+      </g>
+      ${EXP_STICKERS.map(expSticker).join("")}
+      <g class="cover__exp-inflate" style="transform-origin:${x}px ${y}px;--exp-scale:${1 + grow}">
+        <path d="${body}" fill="url(#exp-shade)"/>
+        <path d="${body}" fill="none" stroke="url(#exp-rim)" stroke-width="3"/>
+        <ellipse cx="${x - rx * 0.4}" cy="${y - ry * 0.5}" rx="22" ry="12" fill="url(#exp-shine)" transform="rotate(-40 ${x - rx * 0.4} ${y - ry * 0.5})"/>
+        <path d="M ${x - rx * 0.82} ${y - ry * 0.18} A ${rx * 0.86} ${ry * 0.86} 0 0 1 ${x - rx * 0.2} ${y - ry * 0.84}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.75"/>
+        <circle cx="${x - rx * 0.12}" cy="${y - ry * 0.7}" r="2" fill="#fff" opacity="0.9"/>
+        <path d="M ${x + rx * 0.35} ${y + ry * 0.72} A ${rx * 0.86} ${ry * 0.86} 0 0 0 ${x + rx * 0.8} ${y + ry * 0.2}" fill="none" stroke="#ffb8e0" stroke-width="4" stroke-linecap="round" stroke-opacity="0.22"/>
+      </g>
     </svg>
   </div>`;
 }

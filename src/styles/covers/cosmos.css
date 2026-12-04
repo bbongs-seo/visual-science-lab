@@ -213,48 +213,32 @@
   }
 }
 
-/* 점점 커지는 우주: 은하들이 우리 은하에서 거리에 비례해 멀어지고(사라졌다 다시 나타난다), 우리 은하 표시가 퍼진다 */
+/* 점점 커지는 우주: 풍선이 천천히 부풀었다 줄고, 그 박자에 맞춰 은하 스티커와 먼 은하가 거리에 비례해 벌어진다 */
 .cover.cover--expand {
-  background: radial-gradient(120% 120% at 50% 48%, #1a1f58 0%, #080b26 55%, #020309 100%);
+  background: radial-gradient(120% 120% at 50% 45%, #1b1856 0%, #0a0a2a 55%, #020309 100%);
 }
 
-.cover.cover--expand text {
-  font-family: var(--font-display);
-  font-size: 12px;
-  paint-order: stroke;
-  stroke: #080b26;
-  stroke-width: 3px;
-  stroke-linejoin: round;
+.cover__exp-inflate,
+.cover__exp-drift {
+  animation: 4.4s ease-in-out infinite alternate;
+}
+
+.cover__exp-inflate {
+  animation-name: cover-exp-inflate;
 }
 
 .cover__exp-drift {
-  animation: cover-exp-drift 7s linear infinite;
+  animation-name: cover-exp-drift;
+}
+
+@keyframes cover-exp-inflate {
+  to {
+    transform: scale(var(--exp-scale));
+  }
 }
 
 @keyframes cover-exp-drift {
-  from {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  82% {
-    opacity: 1;
-  }
   to {
     transform: translate(var(--exp-dx), var(--exp-dy));
-    opacity: 0;
-  }
-}
-
-.cover__exp-ping {
-  animation: cover-exp-ping 1.8s ease-out infinite;
-}
-
-@keyframes cover-exp-ping {
-  to {
-    transform: scale(1.9);
-    opacity: 0;
   }
 }

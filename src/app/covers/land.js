@@ -401,125 +401,112 @@ const riverCover = () => `
     </svg>
   </div>`;
 
-// 판 표지: 앞면은 자른 단면, 윗면은 비스듬히 보이는 땅과 바다. 바닷물 높이 앞 모서리 y=SEA, 땅 앞 모서리 y=LAND
-const PLT = { sea: 92, land: 86, dx: 22, dy: 32, ridge: 180, saCoast: 122, afCoast: 240, trench: 34 };
-/** 윗면 위의 점: x 는 앞 모서리 기준, d 는 안쪽으로 들어간 정도(0~1), h 는 바닷물보다 높은 만큼 */
-const pltTop = (x, d, h = 0) => `${(x + PLT.dx * d).toFixed(1)} ${(PLT.sea - h - PLT.dy * d).toFixed(1)}`;
-/** 윗면의 띠 [x0, x1] (앞에서 뒤까지) */
-const pltStrip = (x0, x1, h = 0) => `M ${pltTop(x0, 0, h)} L ${pltTop(x1, 0, h)} L ${pltTop(x1, 1, h)} L ${pltTop(x0, 1, h)} Z`;
-/** 앞면 바다 밑바닥 높이: 해령에서 멀수록 깊다 */
-const pltFloor = (x) => 98 + 9 * Math.sqrt(Math.min(Math.abs(x - PLT.ridge), 62) / 62);
-// 해령에서 바깥으로 나이 띠: [바깥 경계까지 거리, 색]. 해령 양쪽이 거울처럼 같다
-const PLT_BANDS = [[5, "#ff5a3a"], [11, "#ff8a3a"], [18, "#ffb444"], [25, "#f6d860"], [33, "#b8dc6a"], [42, "#7ccc7a"], [51, "#56b8c8"], [62, "#6c78d8"]];
+// 판 표지: 비스듬히 보이는 윗면(y 50~60) 아래로 자른 단면. 가운데 해령(x=PLT_RIDGE)이 주인공
+const PLT_RIDGE = 200;
+/** 해령에서 멀수록 0→1 (판이 식으며 깊어지고 두꺼워지는 정도) */
+const pltAge = (x) => Math.sqrt(Math.min(Math.abs(x - PLT_RIDGE), 130) / 130);
+/** 바다 밑바닥(판 윗면) 높이 */
+const pltFloor = (x) => 94 + 16 * pltAge(x);
+/** 판 아랫면 높이 */
+const pltBase = (x) => pltFloor(x) + 3 + 18 * pltAge(x);
+/** x0→x1 을 따라 높이 f(x) 점들 */
+const pltLine = (x0, x1, f, n = 14) => Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n).map((x) => `${x.toFixed(1)} ${f(x).toFixed(1)}`).join(" L ");
+/** 판이 움직이는 방향 화살표 (x0 꼬리 → x1 머리) */
+const pltArrow = (x0, x1, y) => {
+  const s = Math.sign(x1 - x0);
+  const h = x1 - s * 9;
+  return `M ${x0} ${y - 2.4} L ${h} ${y - 2.4} L ${h} ${y - 6.5} L ${x1} ${y} L ${h} ${y + 6.5} L ${h} ${y + 2.4} L ${x0} ${y + 2.4} Z`;
+};
+// 맨틀 대류 두 바퀴: 해령 밑에서 올라와 위에서 바깥으로, 아래에서 다시 안으로 (끝에 화살촉)
+const PLT_CELLS = ["M 252.2 174.7 A 58 22 0 1 1 316.4 168.1", "M 155.1 175.7 A 47 21 0 1 0 103 169.5"];
+// 해구로 들어가는 판의 윗면(해구 x=82 에서 왼쪽 아래로)
+const PLT_SLAB_TOP = "C 66 134 40 162 22 196";
 
-/** 대륙을 움직이는 판: 가운데 해령에서 새 바다 밑바닥이 생겨 두 대륙이 멀어지고, 왼쪽 해구에서는 바다판이 대륙 밑으로 들어가 화산과 지진이 생긴다. 아래 맨틀은 빙글빙글 돈다 */
+/** 대륙을 움직이는 판: 가운데 해령에서 마그마가 솟아 두 판이 양쪽으로 갈라지고, 그 아래 맨틀이 빙글빙글 돈다. 왼쪽 해구에서는 바다판이 대륙 밑으로 들어가 화산이 생긴다 */
 function platesCover() {
-  const { sea, land, ridge, saCoast, afCoast, trench } = PLT;
-  const bands = PLT_BANDS.map(([outer, color], i) => [PLT_BANDS[i - 1]?.[0] ?? 0, outer, color, i % 2 ? 0.82 : 1]);
-  const sides = (f) => bands.map(([a, b, color, k]) => f(ridge - b, ridge - a, color, k) + f(ridge + a, ridge + b, color, k)).join("");
-  // 앞면 바다 지각(줄무늬)과 그 아래 판: 바닥선을 따라 내려간다
-  const along = (x0, x1, top, bottom) => {
-    const xs = Array.from({ length: 7 }, (_, i) => x0 + ((x1 - x0) * i) / 6);
-    return `M ${xs.map((x) => `${x.toFixed(1)} ${top(x).toFixed(1)}`).join(" L ")} L ${[...xs].reverse().map((x) => `${x.toFixed(1)} ${bottom(x).toFixed(1)}`).join(" L ")} Z`;
-  };
-  const crustBottom = (x) => pltFloor(x) + 3.6;
-  const plateBottom = (x) => crustBottom(x) + 2 + 9 * Math.sqrt(Math.min(Math.abs(x - ridge), 62) / 62);
-  const xsOcean = Array.from({ length: 25 }, (_, i) => saCoast + ((afCoast - saCoast) * i) / 24);
-  const floorLine = xsOcean.map((x) => `${x.toFixed(1)} ${pltFloor(x).toFixed(1)}`).join(" L ");
-  const slabTop = "M -10 104 L 14 104 Q 28 105 34 113 L 104 204";
+  // 왼쪽 판: 해령 → 해구에서 꺾여 대륙 밑으로
+  const leftPlate = `M 22 196 C 40 162 66 134 82 124 Q 90 116 96 ${pltFloor(96).toFixed(1)} L ${pltLine(96, 197, pltFloor)} L ${pltLine(197, 96, pltBase)} C 86 142 66 170 50 196 Z`;
+  const rightPlate = `M ${pltLine(203, 370, pltFloor)} L ${pltLine(370, 203, pltBase)} Z`;
+  const water = `M -10 60 L 370 60 L ${pltLine(370, 96, pltFloor)} Q 90 116 82 126 L -10 126 Z`;
   return `
   <div class="cover cover--plates" aria-hidden="true">
     <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <linearGradient id="plt-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a8fdc"/><stop offset="1" stop-color="#cfe6f8"/></linearGradient>
-        <radialGradient id="plt-sun"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.25" stop-color="#fff1a8" stop-opacity="0.9"/><stop offset="1" stop-color="#fff1a8" stop-opacity="0"/></radialGradient>
-        <linearGradient id="plt-mantle" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="190"><stop offset="0" stop-color="#f29444"/><stop offset="0.55" stop-color="#d4582a"/><stop offset="1" stop-color="#8a2412"/></linearGradient>
-        <radialGradient id="plt-plume" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#fff0a0" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ffc050" stop-opacity="0.4"/><stop offset="1" stop-color="#ffa040" stop-opacity="0"/></radialGradient>
-        <linearGradient id="plt-water" gradientUnits="userSpaceOnUse" x1="0" y1="${sea}" x2="0" y2="114"><stop offset="0" stop-color="#7cc8f4"/><stop offset="1" stop-color="#1e5eb0"/></linearGradient>
-        <linearGradient id="plt-crust" gradientUnits="userSpaceOnUse" x1="0" y1="${land}" x2="0" y2="122"><stop offset="0" stop-color="#d8b08a"/><stop offset="1" stop-color="#b48466"/></linearGradient>
-        <linearGradient id="plt-cone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a6050"/><stop offset="0.55" stop-color="#5a463c"/><stop offset="1" stop-color="#3a2c26"/></linearGradient>
-        <radialGradient id="plt-glow"><stop offset="0" stop-color="#ffb040" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ff6a1a" stop-opacity="0.35"/><stop offset="1" stop-color="#ff5a14" stop-opacity="0"/></radialGradient>
-        <marker id="plt-head" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M 0 0 L 6 3 L 0 6 Z" fill="#fff6d8"/></marker>
-        <clipPath id="plt-cut"><path d="M -10 ${sea} H 370 V 190 H -10 Z"/></clipPath>
+        <linearGradient id="plt-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="52"><stop offset="0" stop-color="#0d1834"/><stop offset="1" stop-color="#2c4c80"/></linearGradient>
+        <linearGradient id="plt-sea-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78b4"/><stop offset="1" stop-color="#6bb0e4"/></linearGradient>
+        <linearGradient id="plt-water" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="118"><stop offset="0" stop-color="#2f7cc0"/><stop offset="1" stop-color="#0b2a58"/></linearGradient>
+        <linearGradient id="plt-mantle" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="190"><stop offset="0" stop-color="#d8602a"/><stop offset="0.45" stop-color="#a8341a"/><stop offset="1" stop-color="#4a100c"/></linearGradient>
+        <linearGradient id="plt-rock" gradientUnits="userSpaceOnUse" x1="0" y1="94" x2="0" y2="134"><stop offset="0" stop-color="#5c5462"/><stop offset="1" stop-color="#2e2832"/></linearGradient>
+        <linearGradient id="plt-land" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="190"><stop offset="0" stop-color="#b48a64"/><stop offset="0.45" stop-color="#7a5642"/><stop offset="1" stop-color="#3a2420"/></linearGradient>
+        <linearGradient id="plt-land-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#557a3c"/><stop offset="1" stop-color="#7ea456"/></linearGradient>
+        <linearGradient id="plt-cone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a3a36"/><stop offset="0.6" stop-color="#3a2c2a"/><stop offset="1" stop-color="#5e3e30"/></linearGradient>
+        <linearGradient id="plt-magma" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="190"><stop offset="0" stop-color="#fff4c0"/><stop offset="0.25" stop-color="#ffc24a"/><stop offset="0.7" stop-color="#ff6a1a"/><stop offset="1" stop-color="#c2320e" stop-opacity="0.6"/></linearGradient>
+        <linearGradient id="plt-hot" gradientUnits="userSpaceOnUse" x1="130" y1="0" x2="270" y2="0"><stop offset="0" stop-color="#8a8090" stop-opacity="0.5"/><stop offset="0.38" stop-color="#ff7a2a"/><stop offset="0.5" stop-color="#ffe08a"/><stop offset="0.62" stop-color="#ff7a2a"/><stop offset="1" stop-color="#8a8090" stop-opacity="0.5"/></linearGradient>
+        <marker id="plt-head" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M 0 0 L 6 3 L 0 6 Z" fill="#ffdcaa"/></marker>
+        <radialGradient id="plt-glow"><stop offset="0" stop-color="#ffd27a" stop-opacity="0.95"/><stop offset="0.45" stop-color="#ff7a24" stop-opacity="0.4"/><stop offset="1" stop-color="#ff5a14" stop-opacity="0"/></radialGradient>
       </defs>
-      <rect width="360" height="${sea}" fill="url(#plt-sky)"/>
-      <circle cx="40" cy="20" r="40" fill="url(#plt-sun)"/>
-      <g fill="#fff" opacity="0.85"><ellipse cx="214" cy="22" rx="20" ry="5"/><ellipse cx="226" cy="18" rx="11" ry="6"/><ellipse cx="318" cy="34" rx="15" ry="4"/></g>
+      <rect width="360" height="60" fill="url(#plt-sky)"/>
+      ${coverStars(11, 14, [70, 360, 0, 40])}
 
-      <!-- 윗면: 왼쪽 바다, 남아메리카, 가운데 바다(나이 줄무늬), 아프리카 -->
-      <path d="${pltStrip(-30, trench + 6)}" fill="#4d9ecf"/>
-      ${[[-30, -8, "#7ccc7a"], [-8, 12, "#56b8c8"], [12, trench + 6, "#6c78d8"]].map(([a, b, c], i) => `<path d="${pltStrip(a, b)}" fill="${c}" opacity="${i % 2 ? 0.55 : 0.7}"/>`).join("")}
-      ${sides((a, b, color, k) => `<path d="${pltStrip(a, b)}" fill="${color}" opacity="${(0.92 * k).toFixed(2)}"/>`)}
-      <path d="${pltStrip(-30, afCoast + 10)}" fill="#5ab4f0" opacity="0.3"/>
-      <path d="M ${pltTop(ridge, 0)} L ${pltTop(ridge, 1)}" stroke="#ffe08a" stroke-width="1.6" class="cover__plt-glow"/>
-      <path d="M ${pltTop(trench + 4, 0, 6)} L ${pltTop(saCoast - 6, 0, 6)} L ${pltTop(saCoast + 2, 0, 0)} L ${pltTop(saCoast + 2, 1, 0)} L ${pltTop(saCoast - 6, 1, 6)} L ${pltTop(trench + 4, 1, 6)} Z" fill="#5aa04a"/>
-      <path d="M ${pltTop(afCoast - 2, 0, 0)} L ${pltTop(afCoast + 6, 0, 6)} L ${pltTop(380, 0, 6)} L ${pltTop(380, 1, 6)} L ${pltTop(afCoast + 6, 1, 6)} L ${pltTop(afCoast - 2, 1, 0)} Z" fill="#c4b06a"/>
-      <g fill="#8a9a48" opacity="0.7">
-        <ellipse cx="${270 + 9}" cy="74" rx="16" ry="4"/><ellipse cx="${318 + 13}" cy="68" rx="20" ry="4.5"/><ellipse cx="300" cy="80" rx="10" ry="2.6"/>
+      <!-- 맨틀과 해령 밑에서 솟는 뜨거운 기둥 -->
+      <rect y="90" width="360" height="100" fill="url(#plt-mantle)"/>
+      <ellipse cx="${PLT_RIDGE}" cy="150" rx="70" ry="76" fill="url(#plt-glow)" class="cover__plt-glow"/>
+      <!-- 맨틀 대류: 해령 밑에서 올라와 양쪽으로 갈라진다 -->
+      <g fill="none" stroke-linecap="round">
+        <path d="M 214 154 A 58 22 0 1 1 330 154 A 58 22 0 1 1 214 154 M 186 156 A 47 21 0 1 0 92 156 A 47 21 0 1 0 186 156" stroke="#ffb35a" stroke-width="9" stroke-opacity="0.18"/>
+        ${PLT_CELLS.map((d) => `<path d="${d}" stroke="#ffdcaa" stroke-width="2.6" stroke-opacity="0.8" marker-end="url(#plt-head)"/><path class="cover__plt-flow" d="${d}" stroke="#fff6dc" stroke-width="2.6"/>`).join("")}
       </g>
-      <g fill="#3f8a3a" opacity="0.8"><ellipse cx="104" cy="76" rx="12" ry="3.4"/><ellipse cx="96" cy="66" rx="10" ry="3"/></g>
-      <!-- 안데스산맥: 해구와 나란히 솟은 산줄기 -->
-      <g>
-        ${[[72, 0.45, 13, "#6e5a4c"], [90, 0.8, 11, "#7a6454"], [80, 0.95, 9, "#6a5648"], [98, 0.3, 8, "#7c6656"]].map(([x, d, hh, c]) => {
-          const [bx, by] = pltTop(x, d, 6).split(" ").map(Number);
-          return `<path d="M ${bx - 9} ${by} L ${bx} ${by - hh} L ${bx + 9} ${by} Z" fill="${c}"/><path d="M ${bx - 2.6} ${by - hh + 3.6} L ${bx} ${by - hh} L ${bx + 2.6} ${by - hh + 3.6} Z" fill="#f4f6fa"/>`;
-        }).join("")}
+      <!-- 바다 -->
+      <path d="${water}" fill="url(#plt-water)"/>
+      <!-- 해령은 바다 밑 산맥: 뒤로 이어지는 봉우리 -->
+      <path d="M 104 110 L 136 101 L 158 96 L 174 90 L 186 87 L 194 89 L 204 82 L 214 87 L 230 90 L 250 97 L 276 103 L 310 110 Z" fill="#5a9ad2" opacity="0.35"/>
+      <path d="M 180 192 C 192 166 186 138 195 112 Q 198 102 197 96 L 203 96 Q 202 102 205 112 C 214 138 208 166 220 192 Z" fill="url(#plt-magma)"/>
+      <path d="M 194 192 C 199 160 196 130 199 100 L 201 100 C 204 130 201 160 206 192 Z" fill="#ffe7a0" opacity="0.6" class="cover__plt-glow"/>
+      <g class="cover__plt-rise" fill="#fff4c8">
+        ${[[199, 3], [202, 2.4], [198, 2]].map(([x, r], i) => `<circle cx="${x}" cy="182" r="${r}" style="animation-delay:${(-i * 0.8).toFixed(1)}s"/>`).join("")}
       </g>
 
-      <!-- 앞면(자른 면) -->
-      <g clip-path="url(#plt-cut)">
-        <rect x="-10" y="${sea}" width="380" height="${190 - sea}" fill="url(#plt-mantle)"/>
-        <ellipse cx="${ridge}" cy="146" rx="34" ry="60" fill="url(#plt-plume)" class="cover__plt-glow"/>
-        <g fill="none" stroke="#fff6d8" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.85">
-          <path class="cover__plt-flow" d="M 212 156 A 70 22 0 1 1 352 156 A 70 22 0 1 1 212 156"/>
-          <path class="cover__plt-flow" d="M 170 156 A 36 20 0 1 0 98 156 A 36 20 0 1 0 170 156"/>
-          <path d="M 276 134 L 290 134" marker-end="url(#plt-head)"/>
-          <path d="M 140 136 L 126 136" marker-end="url(#plt-head)"/>
-        </g>
-        <!-- 남아메리카: 지각과 그 아래 판 -->
-        <path d="M ${trench} 116 L ${trench + 8} ${land} L ${saCoast - 10} ${land} Q ${saCoast - 4} ${land + 2} ${saCoast} ${pltFloor(saCoast).toFixed(1)} L ${saCoast} 124 L ${trench} 124 Z" fill="url(#plt-crust)"/>
-        <path d="M ${trench} 113 L ${saCoast} 113 L ${saCoast} 123 L ${trench} 123 Z" fill="#7a5e50" opacity="0.85"/>
-        <g stroke="#7a5640" stroke-opacity="0.35" fill="none"><path d="M 44 94 Q 80 92 118 95"/><path d="M 42 101 Q 80 99 120 102"/><path d="M 40 108 Q 80 106 121 109"/></g>
-        <!-- 아프리카 -->
-        <path d="M ${afCoast} ${pltFloor(afCoast).toFixed(1)} Q ${afCoast + 4} ${land + 2} ${afCoast + 10} ${land} L 370 ${land} L 370 124 L ${afCoast} 124 Z" fill="url(#plt-crust)"/>
-        <path d="M ${afCoast} 113 L 370 113 L 370 123 L ${afCoast} 123 Z" fill="#7a5e50" opacity="0.85"/>
-        <g stroke="#7a5640" stroke-opacity="0.35" fill="none"><path d="M 252 94 Q 300 92 370 95"/><path d="M 246 101 Q 300 99 370 102"/><path d="M 242 108 Q 300 106 370 109"/></g>
-        <!-- 바다: 물, 바다 지각(나이 줄무늬), 판 -->
-        <path d="M ${saCoast} ${sea} L ${afCoast} ${sea} L ${floorLine.split(" L ").reverse().join(" L ")} Z" fill="url(#plt-water)"/>
-        <path d="${along(saCoast, afCoast, crustBottom, plateBottom)}" fill="#6a5450"/>
-        ${sides((a, b, color, k) => `<path d="${along(a, b, pltFloor, crustBottom)}" fill="${color}" opacity="${k}"/>`)}
-        <ellipse cx="${ridge}" cy="104" rx="5.5" ry="2.2" fill="#ffd166" class="cover__plt-glow"/>
-        <path d="M ${ridge} 102 V 98" stroke="#ffd166" stroke-width="1.6"/>
-        <!-- 왼쪽: 해구로 들어가는 바다판 -->
-        <path d="M -10 ${sea} L 40.2 ${sea} L ${trench} 113 Q 28 105 14 104 L -10 104 Z" fill="url(#plt-water)"/>
-        <path d="${slabTop} L 92 204 L 28 121 Q 22 113 14 113 L -10 113 Z" fill="#6a5450"/>
-        <path d="${slabTop}" fill="none" stroke="#56b8c8" stroke-width="3.4"/>
-        <path class="cover__plt-conveyor" d="${slabTop}" fill="none" stroke="#7ccc7a" stroke-width="3.4" stroke-dasharray="7 7"/>
-        <!-- 들어간 판에서 생긴 마그마가 화산으로 -->
-        <circle cx="70" cy="158" r="14" fill="url(#plt-glow)" class="cover__plt-glow"/>
-        <path d="M 70 156 C 62 140 76 124 68 108 S 66 82 66 68" fill="none" stroke="#ff7a1a" stroke-width="5" stroke-opacity="0.35"/>
-        <path d="M 70 156 C 62 140 76 124 68 108 S 66 82 66 68" fill="none" stroke="#ffb43a" stroke-width="2.2"/>
-        <ellipse cx="68" cy="104" rx="8" ry="3" fill="#ffc24a"/>
-        <g fill="#ffe27a" class="cover__plt-quake">
-          ${[[39, 119], [47, 130], [56, 142], [64, 153], [73, 166], [82, 178]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.9" style="animation-delay:${(-i * 0.37).toFixed(2)}s"/>`).join("")}
-        </g>
+      <!-- 두 바다판: 해령에서 새로 생겨 양쪽으로 밀려난다 -->
+      <path d="${leftPlate}" fill="url(#plt-rock)"/>
+      <path d="${rightPlate}" fill="url(#plt-rock)"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M ${pltLine(96, 197, pltBase)} M ${pltLine(203, 370, pltBase)} M 96 ${pltBase(96).toFixed(1)} C 86 142 66 170 50 196" stroke="#ff9a5a" stroke-width="1.2" stroke-opacity="0.55"/>
+        <path d="M 82 124 Q 90 116 96 ${pltFloor(96).toFixed(1)} L ${pltLine(96, 197, pltFloor)} M ${pltLine(203, 370, pltFloor)}" stroke="url(#plt-hot)" stroke-width="2.4"/>
       </g>
-      <!-- 앞 화산: 반으로 잘려 속(화도)이 보인다 -->
-      <path d="M 44 ${land} L 61 66 Q 66 61 73 64 L 92 80 L 88 ${land} Z" fill="url(#plt-cone)"/>
-      <path d="M 46 ${land} L 62 67 L 70 67 L 86 ${land} Z" fill="#8a5a44"/>
-      <g stroke="#3e2c26" stroke-opacity="0.5" fill="none" stroke-width="2"><path d="M 50 82 L 82 82"/><path d="M 54 77 L 78 77"/><path d="M 58 72 L 74 72"/></g>
-      <path d="M 66 68 L 66 ${land}" stroke="#ffb43a" stroke-width="2.2"/>
-      <circle cx="66" cy="66" r="9" fill="url(#plt-glow)"/>
-      <g class="cover__plt-smoke" fill="#eceae6">
-        ${[[0, 0, 4], [4, -6, 5.4], [10, -13, 6.4]].map(([x, y, r], i) => `<circle cx="${68 + x}" cy="${58 + y}" r="${r}" style="animation-delay:${(-i * 0.8).toFixed(1)}s"/>`).join("")}
+      <ellipse cx="${PLT_RIDGE}" cy="95" rx="40" ry="24" fill="url(#plt-glow)" opacity="0.75" class="cover__plt-glow"/>
+      <ellipse cx="${PLT_RIDGE}" cy="95" rx="5" ry="2.6" fill="#fff0b0"/>
+
+      <!-- 왼쪽 대륙: 해구로 들어간 판 위에서 마그마가 올라와 화산이 된다 -->
+      <path d="M -10 58 L 56 58 C 64 62 72 96 82 124 ${PLT_SLAB_TOP} L -10 196 Z" fill="url(#plt-land)"/>
+      <path d="M 56 58 C 64 62 72 96 82 124" fill="none" stroke="#ffc08a" stroke-width="1.4" stroke-opacity="0.45"/>
+      <g fill="none" stroke="#e0b890" stroke-opacity="0.18"><path d="M -10 74 Q 30 72 62 75"/><path d="M -10 90 Q 30 88 68 92"/></g>
+      <circle cx="54" cy="148" r="16" fill="url(#plt-glow)" class="cover__plt-glow"/>
+      <path d="M 54 148 C 46 124 54 100 42 80 S 36 64 36 40" fill="none" stroke="#ff7a1a" stroke-width="5" stroke-opacity="0.3"/>
+      <path d="M 54 148 C 46 124 54 100 42 80 S 36 64 36 40" fill="none" stroke="#ffc04a" stroke-width="1.8"/>
+
+      <!-- 오른쪽 대륙: 판에 실려 함께 움직인다 -->
+      <path d="M 288 108 C 300 100 306 64 320 58 L 370 58 L 370 126 Q 330 122 288 108 Z" fill="url(#plt-land)"/>
+      <path d="M 288 108 C 300 100 306 64 320 58" fill="none" stroke="#ffc08a" stroke-width="1.4" stroke-opacity="0.45"/>
+
+      <!-- 윗면: 바다와 땅을 비스듬히 본 모습 -->
+      <path d="M 52 60 L 370 60 L 378 50 L 60 50 Z" fill="url(#plt-sea-top)"/>
+      <path d="M -10 58 L 56 58 L 64 48 L -2 48 Z M 320 58 L 370 58 L 378 48 L 328 48 Z" fill="url(#plt-land-top)"/>
+      <path d="M -10 60 H 370" stroke="#cfeaff" stroke-width="1" stroke-opacity="0.6"/>
+      <path d="M 8 56 L 30 30 Q 36 25 42 30 L 66 56 Z" fill="url(#plt-cone)"/>
+      <path d="M 42 30 L 66 56" stroke="#ff9a4a" stroke-width="1.4" stroke-opacity="0.6"/>
+      <path d="M 36 31 L 36 56" stroke="#ffb43a" stroke-width="2"/>
+      <circle cx="36" cy="28" r="12" fill="url(#plt-glow)"/>
+      <g class="cover__plt-smoke" fill="#9a929c">
+        ${[[0, 0, 4], [5, -6, 5.2], [12, -12, 6.2]].map(([x, y, r], i) => `<circle cx="${38 + x}" cy="${21 + y}" r="${r}" style="animation-delay:${(-i * 0.8).toFixed(1)}s"/>`).join("")}
       </g>
-      <path d="M -10 ${sea} H ${trench + 6} M ${saCoast} ${sea} H ${afCoast}" stroke="#d8f2ff" stroke-width="1" stroke-opacity="0.8"/>
-      <!-- 판이 움직이는 방향 -->
-      <g stroke="#fff" stroke-width="2.4" stroke-linecap="round" marker-end="url(#plt-head)">
-        <path d="M 110 100 L 92 100"/><path d="M 266 100 L 284 100"/><path d="M -2 109 L 14 109" stroke-width="2"/>
+
+      <!-- 판이 갈라지는 방향 -->
+      <g class="cover__plt-push">
+        <path d="${pltArrow(180, 140, 80)}" fill="#fff" stroke="#ffcf7a" stroke-opacity="0.35" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/>
+        <path d="${pltArrow(220, 260, 80)}" fill="#fff" stroke="#ffcf7a" stroke-opacity="0.35" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/>
       </g>
-      <text x="${ridge}" y="84" text-anchor="middle" class="cover__plt-label">해령</text>
-      <text x="${trench - 8}" y="128" text-anchor="middle" class="cover__plt-label">해구</text>
+      <text x="${PLT_RIDGE}" y="84" text-anchor="middle" class="cover__plt-label">해령</text>
+      <text x="102" y="104" text-anchor="middle" class="cover__plt-label">해구</text>
     </svg>
   </div>`;
 }

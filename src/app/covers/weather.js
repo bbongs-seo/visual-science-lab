@@ -227,43 +227,172 @@ function balloonShape(id, palette, band, { burner = false } = {}) {
     <rect x="-10" y="129" width="20" height="3" rx="1.5" fill="#5a3a22"/>`;
 }
 
-/** 열기구: 해 뜰 무렵 안개 낀 골짜기 위로 열기구가 떠오른다. 버너 불꽃이 풍선 속 공기를 데운다 */
-function balloonCover() {
-  const trees = [[24, 168, 1], [40, 172, 1.2], [300, 170, 1.1], [318, 166, 0.9], [336, 172, 1.2], [112, 176, 0.9]]
-    .map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M 0 -16 L 6 -2 L -6 -2 Z" fill="#2f5a3a"/><path d="M 0 -11 L 7 4 L -7 4 Z" fill="#284e32"/><rect x="-1" y="4" width="2" height="4" fill="#4a3020"/></g>`)
+/* 큰 열기구의 자리와 크기 (표지 좌표). 어떤 카드 폭에서도 잘리지 않게 안전 구역(y 16~174) 안에 둔다 */
+const BLN_X = 186;
+const BLN_Y = 22;
+const BLN_K = 1.04;
+
+/* 풍선 앞쪽을 잘라 낸 창: 위아래는 아래에서 올려다본 위도선, 양옆은 경선을 따른다 (풍선 좌표) */
+const BLN_WINDOW = "M -29 30 Q 0 21 29 30 C 35 46 34 68 24 86 Q 0 79 -24 86 C -34 68 -35 46 -29 30 Z";
+
+/** 알갱이 하나: 빛을 받는 쪽(왼쪽 위)이 밝은 구슬 */
+const blnBead = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#bln-${fill})"/>`;
+
+/** 풍선 속 데워진 알갱이: 띄엄띄엄 있고, 꼬리를 끌며 빠르게 날아다닌다 */
+function blnHotAir() {
+  const hot = [[-15, 44, 200], [13, 37, 160], [-2, 60, 300], [17, 66, 20], [-17, 75, 330]];
+  return hot
+    .map(([x, y, deg], i) => {
+      const a = (deg * Math.PI) / 180;
+      const tail = (len) => `${(x - Math.cos(a) * len).toFixed(1)} ${(y - Math.sin(a) * len).toFixed(1)}`;
+      return `<g class="cover__bln-zip" style="animation-delay:${(-i * 0.13).toFixed(2)}s">
+        <path d="M ${x} ${y} L ${tail(13)}" stroke="#ffd68a" stroke-width="3.4" stroke-linecap="round" opacity="0.28"/>
+        <path d="M ${x} ${y} L ${tail(7)}" stroke="#ffe6b0" stroke-width="2.6" stroke-linecap="round" opacity="0.5"/>
+        ${blnBead(x, y, 3.6, "hot")}
+      </g>`;
+    })
     .join("");
+}
+
+/** 바깥의 차가운 공기 알갱이: 풍선 둘레에 빽빽하게, 멀어질수록 옅게. 풍선과 바구니 자리는 비운다 */
+function blnCoolAir() {
+  const hash = (n) => {
+    const s = Math.sin(n * 127.1) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const beads = [];
+  for (let gy = 0; gy < 10; gy += 1) {
+    for (let gx = 0; gx < 22; gx += 1) {
+      const n = gy * 22 + gx;
+      const x = 30 + gx * 14.5 + (gy % 2) * 7 + (hash(n) - 0.5) * 9;
+      const y = 26 + gy * 14.5 + (hash(n + 500) - 0.5) * 9;
+      const ex = (x - BLN_X) / 62;
+      const ey = (y - (BLN_Y + 60 * BLN_K)) / 70;
+      const inBalloon = ex * ex + ey * ey < 1 || (Math.abs(x - BLN_X) < 20 && y > 130 && y < 176);
+      const far = ((x - BLN_X) / 120) ** 2 + ((y - 88) / 76) ** 2;
+      if (inBalloon || far > 1 || x < 26 || x > 334 || y > 160) continue;
+      beads.push({ x, y, o: Math.min(0.95, (1 - far) * 1.5), g: n % 3 });
+    }
+  }
+  return [0, 1, 2]
+    .map((g) => `<g class="cover__bln-jig" style="animation-delay:${(-g * 0.7).toFixed(1)}s">${beads
+      .filter((b) => b.g === g)
+      .map((b) => `<circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="2.3" fill="url(#bln-cool)" opacity="${b.o.toFixed(2)}"/>`)
+      .join("")}</g>`)
+    .join("");
+}
+
+/** 주인공 열기구: 버너 불빛이 천을 속에서 밝히고, 낮은 해가 왼쪽 가장자리를 비춘다. 앞쪽 창으로 성긴 뜨거운 공기가 보이고, 입구로 알갱이가 빠져나간다 */
+function blnMainBalloon() {
+  const palette = ["#d8323a", "#ffb12e", "#ff7a2a", "#fff0d2"];
+  const edges = Array.from({ length: 9 }, (_, i) => Math.sin(((i - 4) / 8) * Math.PI));
+  const gores = edges
+    .slice(0, -1)
+    .map((f, i) => `<path d="${meridianUp(f)} ${meridianDown(edges[i + 1])} Z" fill="${palette[i % palette.length]}"/>`)
+    .join("");
+  const seams = edges.slice(1, -1).map((f) => `<path d="${meridianUp(f)}"/>`).join("");
+  const zig = Array.from({ length: 13 }, (_, i) => `${-54 + i * 9} ${i % 2 ? 46 : 54}`).join(" L ");
+  const backSeams = [-0.62, -0.22, 0.22, 0.62].map((f) => `<path d="${meridianUp(f)}"/>`).join("");
+  const escape = [["l", -7, 0], ["r", 7, -0.8], ["l", -4, -1.6]]
+    .map(([side, x, delay]) => `<g class="cover__bln-escape cover__bln-escape--${side}" style="animation-delay:${delay}s">${blnBead(x, 113, 3, "hot")}</g>`)
+    .join("");
+  return `
+    <!-- 버너 불빛이 입구 둘레 공기를 물들인다 -->
+    <ellipse class="cover__bln-glow" cx="0" cy="116" rx="34" ry="22" fill="url(#bln-fire)"/>
+    <g stroke="#3a2630" stroke-width="0.9" opacity="0.85"><path d="M -10 114 L -8 130 M 10 114 L 8 130 M -4 114 L -3 124 M 4 114 L 3 124"/></g>
+    <!-- 풍선 천 -->
+    <g clip-path="url(#bln-clip-hero)">
+      ${gores}
+      <rect x="-60" y="43" width="120" height="14" fill="#23407e"/>
+      <path d="M ${zig}" fill="none" stroke="#ffe7bf" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="-60" y="105" width="120" height="12" fill="#4a3236"/>
+      <ellipse cx="0" cy="-2" rx="22" ry="7" fill="#23407e"/>
+      <g fill="none" stroke="#5a1a20" stroke-opacity="0.22" stroke-width="0.8">${seams}</g>
+      <path class="cover__bln-glow" d="${ENVELOPE}" fill="url(#bln-inglow)"/>
+      <path d="${ENVELOPE}" fill="url(#bln-side)"/>
+      <path d="${ENVELOPE}" fill="url(#bln-top)"/>
+      <path d="${meridianUp(-1)}" fill="none" stroke="url(#bln-rim)" stroke-width="5"/>
+      <!-- 잘라 낸 창: 안쪽 뒷벽이 불빛에 달아올랐다 -->
+      <path d="${BLN_WINDOW}" fill="url(#bln-inside)"/>
+      <g clip-path="url(#bln-clip-window)">
+        <g fill="none" stroke="#5a1418" stroke-opacity="0.35" stroke-width="1">${backSeams}</g>
+        <ellipse class="cover__bln-glow" cx="0" cy="92" rx="34" ry="30" fill="url(#bln-fire)"/>
+        <path d="M -40 20 Q 0 12 40 20 L 40 36 Q 0 28 -40 36 Z" fill="#3a0a14" opacity="0.4"/>
+        ${blnHotAir()}
+      </g>
+      <path d="${BLN_WINDOW}" fill="none" stroke="#fff1d6" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M -24 86 Q 0 79 24 86" fill="none" stroke="#b8542a" stroke-width="1" opacity="0.7"/>
+    </g>
+    <path d="${ENVELOPE}" fill="none" stroke="#2a1226" stroke-opacity="0.4" stroke-width="1.1"/>
+    <text x="0" y="101" text-anchor="middle" class="cover__bln-label cover__bln-label--hot">뜨거운 공기</text>
+    <path d="${meridianUp(-1)}" fill="none" stroke="#ffe9b8" stroke-opacity="0.75" stroke-width="1"/>
+    <!-- 입구: 속이 불빛으로 환하다. 데워져 늘어난 공기가 빠져나간다 -->
+    <ellipse cx="0" cy="114" rx="10.5" ry="3" fill="#ffc46a"/>
+    ${escape}
+    <path class="cover__bln-flame" d="M -4 126 Q -6 117 0 104 Q 6 117 4 126 Z" fill="url(#bln-flame)"/>
+    <rect x="-7" y="124" width="14" height="3" rx="1" fill="#8a8f9a"/><rect x="-7" y="124" width="5" height="1.2" fill="#e6eaf0" opacity="0.6"/>
+    <!-- 바구니: 해가 왼쪽에 있어 왼쪽 면이 밝다 -->
+    <path d="M -10 130 L 10 130 L 9 144 Q 0 146 -9 144 Z" fill="url(#bln-basket)"/>
+    <g stroke="#5a3418" stroke-opacity="0.45" stroke-width="0.7"><path d="M -9.5 135 H 9.5 M -9.2 139.5 H 9.2 M -4 130 V 145 M 2 130 V 145"/></g>
+    <rect x="-11" y="129" width="22" height="3" rx="1.5" fill="#5a3a22"/>
+    <path d="M -10 130.5 L -9 144" stroke="#ffd9a0" stroke-width="1" opacity="0.7"/>`;
+}
+
+/** 열기구: 해 뜰 무렵 골짜기 위로 열기구가 떠오른다. 버너가 데운 풍선 속 공기는 알갱이가 띄엄띄엄 빠르게 날고, 바깥 찬 공기는 알갱이가 빽빽하다 */
+function balloonCover() {
+  const trees = [[16, 176, 1.1], [30, 180, 1.4], [46, 178, 1], [312, 178, 1.2], [328, 174, 1.5], [344, 180, 1.1], [290, 182, 0.9]]
+    .map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M 0 -18 L 7 -3 L 4 -3 L 9 6 L -9 6 L -4 -3 L -7 -3 Z"/><rect x="-1" y="6" width="2" height="5"/></g>`)
+    .join("");
+  const rays = [-28, -16, -6, 4].map((deg) => `<path d="M 0 0 L 420 -16 L 420 16 Z" transform="translate(52 136) rotate(${deg})"/>`).join("");
   return `
     <div class="cover cover--balloon" aria-hidden="true">
       <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
         <defs>
-          <linearGradient id="bln-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a8e"/><stop offset="0.42" stop-color="#7c7ab8"/><stop offset="0.72" stop-color="#f0a98e"/><stop offset="1" stop-color="#ffd8a4"/></linearGradient>
-          <radialGradient id="bln-sun"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.16" stop-color="#ffe7a8"/><stop offset="0.3" stop-color="#ffc98a" stop-opacity="0.7"/><stop offset="1" stop-color="#ffb07a" stop-opacity="0"/></radialGradient>
-          <linearGradient id="bln-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8fbf"/><stop offset="1" stop-color="#c9a6b4"/></linearGradient>
-          <linearGradient id="bln-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e7a86"/><stop offset="1" stop-color="#6f8a7a"/></linearGradient>
-          <linearGradient id="bln-meadow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86b05a"/><stop offset="1" stop-color="#3f6e34"/></linearGradient>
-          <radialGradient id="bln-mist" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff4ec" stop-opacity="0.75"/><stop offset="1" stop-color="#fff4ec" stop-opacity="0"/></radialGradient>
-          <radialGradient id="bln-shade" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a0a2a" stop-opacity="0.42"/></radialGradient>
-          <radialGradient id="bln-fire"><stop offset="0" stop-color="#ffd07a" stop-opacity="0.95"/><stop offset="0.5" stop-color="#ff8a3a" stop-opacity="0.35"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
-          <linearGradient id="bln-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5aa8ff"/><stop offset="0.35" stop-color="#ffb347"/><stop offset="1" stop-color="#fff2b0"/></linearGradient>
-          <linearGradient id="bln-basket" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c88a4a"/><stop offset="1" stop-color="#8a5a2a"/></linearGradient>
+          <linearGradient id="bln-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2a5e"/><stop offset="0.38" stop-color="#5a4f8e"/><stop offset="0.62" stop-color="#c97a86"/><stop offset="0.8" stop-color="#ffb070"/><stop offset="1" stop-color="#ffd59a"/></linearGradient>
+          <radialGradient id="bln-sun" gradientUnits="userSpaceOnUse" cx="52" cy="136" r="150"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.05" stop-color="#fff0b8"/><stop offset="0.12" stop-color="#ffd27a" stop-opacity="0.8"/><stop offset="0.45" stop-color="#ffa060" stop-opacity="0.28"/><stop offset="1" stop-color="#ff9060" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bln-ray" x1="0" x2="1"><stop offset="0" stop-color="#fff0c0" stop-opacity="0.22"/><stop offset="1" stop-color="#fff0c0" stop-opacity="0"/></linearGradient>
+          <linearGradient id="bln-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98c9c"/><stop offset="1" stop-color="#e8a894"/></linearGradient>
+          <linearGradient id="bln-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5f86"/><stop offset="1" stop-color="#9a7a8c"/></linearGradient>
+          <linearGradient id="bln-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2f52"/><stop offset="1" stop-color="#1c1830"/></linearGradient>
+          <linearGradient id="bln-river" x1="0" x2="1"><stop offset="0" stop-color="#fff3c8"/><stop offset="0.6" stop-color="#ffc888"/><stop offset="1" stop-color="#d89a9a"/></linearGradient>
+          <radialGradient id="bln-mist" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe6d6" stop-opacity="0.8"/><stop offset="1" stop-color="#ffe6d6" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bln-shade" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a0a2a" stop-opacity="0.45"/></radialGradient>
+          <radialGradient id="bln-fire"><stop offset="0" stop-color="#ffe08a" stop-opacity="0.95"/><stop offset="0.45" stop-color="#ff9a3a" stop-opacity="0.4"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bln-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5aa8ff"/><stop offset="0.3" stop-color="#ffb347"/><stop offset="1" stop-color="#fff6c8"/></linearGradient>
+          <linearGradient id="bln-basket" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d89a58"/><stop offset="1" stop-color="#6e4422"/></linearGradient>
+          <radialGradient id="bln-inglow" gradientUnits="userSpaceOnUse" cx="0" cy="118" r="112"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.75"/><stop offset="0.3" stop-color="#ffb04a" stop-opacity="0.42"/><stop offset="0.65" stop-color="#ff7a2a" stop-opacity="0.1"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bln-side" gradientUnits="userSpaceOnUse" x1="-54" y1="0" x2="54" y2="0"><stop offset="0" stop-color="#ffe2a8" stop-opacity="0.35"/><stop offset="0.3" stop-color="#ffe2a8" stop-opacity="0"/><stop offset="0.55" stop-color="#2a0b38" stop-opacity="0"/><stop offset="1" stop-color="#2a0b38" stop-opacity="0.62"/></linearGradient>
+          <linearGradient id="bln-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a4a" stop-opacity="0.3"/><stop offset="0.35" stop-color="#3a1a4a" stop-opacity="0"/></linearGradient>
+          <linearGradient id="bln-rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="114"><stop offset="0" stop-color="#fff4d0" stop-opacity="0.5"/><stop offset="0.5" stop-color="#ffe0a0" stop-opacity="0.9"/><stop offset="1" stop-color="#ffb060" stop-opacity="0.4"/></linearGradient>
+          <radialGradient id="bln-inside" gradientUnits="userSpaceOnUse" cx="0" cy="96" r="76"><stop offset="0" stop-color="#ffcf7a"/><stop offset="0.35" stop-color="#f0702e"/><stop offset="0.75" stop-color="#a42a2a"/><stop offset="1" stop-color="#5a1424"/></radialGradient>
+          <radialGradient id="bln-hot" cx="0.38" cy="0.35"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.45" stop-color="#ffd25a"/><stop offset="1" stop-color="#ff8a1a"/></radialGradient>
+          <radialGradient id="bln-cool" cx="0.38" cy="0.35"><stop offset="0" stop-color="#f2fbff"/><stop offset="0.5" stop-color="#8fd0ff"/><stop offset="1" stop-color="#3a86e0"/></radialGradient>
+          <clipPath id="bln-clip-hero"><path d="${ENVELOPE}"/></clipPath>
+          <clipPath id="bln-clip-window"><path d="${BLN_WINDOW}"/></clipPath>
         </defs>
         <rect width="360" height="190" fill="url(#bln-sky)"/>
-        <circle cx="74" cy="132" r="78" fill="url(#bln-sun)"/>
-        <g fill="#ffd9c4" opacity="0.55"><ellipse cx="280" cy="34" rx="44" ry="3.5"/><ellipse cx="300" cy="42" rx="26" ry="2.5"/><ellipse cx="60" cy="50" rx="30" ry="2.5"/></g>
-        <!-- 멀리 떠 있는 다른 열기구들 -->
-        <g class="cover__bln-drift" transform="translate(300 52) scale(0.3)">${balloonShape("far1", ["#2f8ae0", "#ffffff", "#4cc38a", "#ffffff"], "#ff6a3d")}</g>
-        <g class="cover__bln-drift cover__bln-drift--slow" transform="translate(56 58) scale(0.22)">${balloonShape("far2", ["#8e4fd0", "#ffd34a"], "#ffffff")}</g>
-        <g transform="translate(250 104) scale(0.14)" opacity="0.85">${balloonShape("far3", ["#ff7f2a", "#fff1d6"], "#23407e")}</g>
-        <!-- 골짜기: 먼 산, 새벽 안개, 언덕, 풀밭 -->
-        <path d="M 0 142 Q 40 118 82 132 Q 120 112 168 130 Q 214 110 262 128 Q 312 112 360 126 L 360 190 L 0 190 Z" fill="url(#bln-far)"/>
-        <ellipse class="cover__bln-mist" cx="120" cy="146" rx="150" ry="12" fill="url(#bln-mist)"/>
-        <path d="M 0 160 Q 60 142 130 156 Q 200 168 260 150 Q 310 140 360 152 L 360 190 L 0 190 Z" fill="url(#bln-mid)"/>
-        <ellipse class="cover__bln-mist cover__bln-mist--b" cx="270" cy="160" rx="120" ry="9" fill="url(#bln-mist)"/>
-        <path d="M 0 174 Q 90 164 180 172 Q 270 180 360 168 L 360 190 L 0 190 Z" fill="url(#bln-meadow)"/>
-        ${trees}
-        <g fill="none" stroke="#3a2f4a" stroke-width="1.2" stroke-linecap="round" opacity="0.6"><path d="M 112 40 q 3 -3 6 0 q 3 -3 6 0"/><path d="M 126 50 q 2.5 -2.5 5 0 q 2.5 -2.5 5 0"/></g>
+        <rect width="360" height="190" fill="url(#bln-sun)"/>
+        <g fill="url(#bln-ray)">${rays}</g>
+        <!-- 아래쪽만 햇빛을 받은 엷은 구름 -->
+        <g opacity="0.75"><ellipse cx="290" cy="30" rx="46" ry="3.5" fill="#f6b0a0"/><ellipse cx="300" cy="28" rx="30" ry="2" fill="#ffd8b8"/><ellipse cx="64" cy="40" rx="34" ry="3" fill="#e6a0a8"/><ellipse cx="70" cy="38.5" rx="20" ry="1.6" fill="#ffd0b0"/></g>
+        <!-- 멀리 떠 있는 다른 열기구들: 멀수록 아침 안개에 흐려진다 -->
+        <g class="cover__bln-drift" transform="translate(300 60) scale(0.24)" opacity="0.9">${balloonShape("far1", ["#2f8ae0", "#ffffff", "#4cc38a", "#ffffff"], "#ff6a3d")}</g>
+        <g class="cover__bln-drift cover__bln-drift--slow" transform="translate(78 62) scale(0.17)" opacity="0.75">${balloonShape("far2", ["#8e4fd0", "#ffd34a"], "#ffffff")}</g>
+        <g transform="translate(322 120) scale(0.1)" opacity="0.6">${balloonShape("far3", ["#ff7f2a", "#fff1d6"], "#23407e")}</g>
+        <!-- 골짜기: 먼 산, 강물에 비친 해, 안개, 가까운 언덕 -->
+        <path d="M 0 140 Q 30 128 58 136 Q 92 120 130 132 Q 170 116 214 130 Q 256 118 300 128 Q 332 120 360 126 L 360 190 L 0 190 Z" fill="url(#bln-far)"/>
+        <ellipse class="cover__bln-mist" cx="110" cy="142" rx="160" ry="11" fill="url(#bln-mist)"/>
+        <path d="M 0 156 Q 50 140 110 152 Q 170 164 236 146 Q 300 136 360 150 L 360 190 L 0 190 Z" fill="url(#bln-mid)"/>
+        <path d="M 0 164 Q 60 158 120 162 Q 180 166 250 160 Q 300 157 360 162" fill="none" stroke="url(#bln-river)" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+        <ellipse class="cover__bln-mist cover__bln-mist--b" cx="260" cy="160" rx="130" ry="9" fill="url(#bln-mist)"/>
+        <path d="M 0 176 Q 70 166 150 174 Q 240 182 360 170 L 360 190 L 0 190 Z" fill="url(#bln-near)"/>
+        <path d="M 0 176 Q 70 166 150 174" fill="none" stroke="#ffc890" stroke-width="1.2" opacity="0.55"/>
+        <g fill="#1c1830">${trees}</g>
+        <!-- 풍선 둘레의 차가운 공기 -->
+        ${blnCoolAir()}
+        <text x="290" y="112" text-anchor="middle" class="cover__bln-label cover__bln-label--cool">찬 공기</text>
         <!-- 버너로 데운 열기구가 떠오른다 -->
-        <g transform="translate(196 18)"><g class="cover__bln-float">${balloonShape("main", ["#e2393f", "#ffc22e", "#ff7f2a", "#fff1d6"], "#23407e", { burner: true })}</g></g>
+        <g transform="translate(${BLN_X} ${BLN_Y}) scale(${BLN_K})"><g class="cover__bln-float">${blnMainBalloon()}</g></g>
       </svg>
     </div>`;
 }

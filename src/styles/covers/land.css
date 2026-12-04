@@ -184,29 +184,37 @@
   font-weight: 800;
 }
 
-/* 판: 맨틀이 빙글빙글 돌고, 바다판 줄무늬가 해구로 빨려 들어가고, 해구 쪽에서 지진이 반짝인다 */
+/* 판: 해령 밑 마그마가 솟고, 맨틀이 빙글빙글 돌고, 두 판이 양쪽으로 밀려난다 */
 .cover.cover--plates {
-  background: #4a8fdc;
+  background: #13213f;
 }
 
 .cover__plt-flow {
-  stroke-dasharray: 10 8;
-  animation: cover-plt-flow 2.4s linear infinite;
+  stroke-dasharray: 2 9;
+  animation: cover-plt-flow 2.2s linear infinite;
 }
 
 @keyframes cover-plt-flow {
   to {
-    stroke-dashoffset: -18;
+    stroke-dashoffset: -22;
   }
 }
 
-.cover__plt-conveyor {
-  animation: cover-plt-conveyor 2.8s linear infinite;
+.cover__plt-rise circle {
+  animation: cover-plt-rise 2.4s ease-in infinite;
 }
 
-@keyframes cover-plt-conveyor {
+@keyframes cover-plt-rise {
+  from {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
   to {
-    stroke-dashoffset: -14;
+    transform: translateY(-80px);
+    opacity: 0;
   }
 }
 
@@ -216,22 +224,27 @@
 
 @keyframes cover-plt-glow {
   to {
-    opacity: 0.65;
+    opacity: 0.6;
   }
 }
 
-.cover__plt-quake circle {
-  animation: cover-plt-quake 2.2s ease-in-out infinite;
+.cover__plt-push path:first-child {
+  animation: cover-plt-push-l 1.6s ease-in-out infinite alternate;
 }
 
-@keyframes cover-plt-quake {
-  0%,
-  70%,
-  100% {
-    opacity: 0.35;
+.cover__plt-push path:last-child {
+  animation: cover-plt-push-r 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-plt-push-l {
+  to {
+    transform: translateX(-3px);
   }
-  80% {
-    opacity: 1;
+}
+
+@keyframes cover-plt-push-r {
+  to {
+    transform: translateX(3px);
   }
 }
 
@@ -245,7 +258,7 @@
     opacity: 0;
   }
   30% {
-    opacity: 0.9;
+    opacity: 0.85;
   }
   to {
     transform: translate(6px, -8px);
@@ -258,7 +271,7 @@
   font-size: 12px;
   font-weight: 800;
   paint-order: stroke;
-  stroke: #1c2a48;
+  stroke: #0d1d3a;
   stroke-width: 3px;
 }
 
