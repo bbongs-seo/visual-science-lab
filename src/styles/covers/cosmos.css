@@ -1,0 +1,214 @@
+/* 「우주 호기심」 묶음 표지 전용 스타일. 공통 .cover 규칙은 home.css 에 있다 */
+
+.cover.cover--orbit,
+.cover.cover--light,
+.cover.cover--address {
+  background: radial-gradient(130% 120% at 50% 40%, #131c4a 0%, #070b22 58%, #02030a 100%);
+}
+
+.cover.cover--blackhole {
+  background: radial-gradient(120% 120% at 50% 50%, #0d0f26 0%, #030309 65%, #000 100%);
+}
+
+.cover.cover--rocket {
+  background: linear-gradient(180deg, #040716 0%, #10204f 26%, #2f6fc4 58%, #8cc4f0 84%, #d6ebf8 100%);
+}
+
+.cover.cover--light text,
+.cover.cover--address text,
+.cover.cover--rocket text {
+  font-family: var(--font-display);
+  font-size: 13px;
+}
+
+.cover.cover--rocket text {
+  font-size: 14px;
+  paint-order: stroke;
+  stroke: #0b1a3e;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* 뉴턴의 대포: 원궤도를 따라 대포알이 지구를 돈다 */
+.cover__orb-ball {
+  transform-origin: 180px 98px;
+  animation: cover-orb-ball 6s linear infinite;
+}
+
+@keyframes cover-orb-ball {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 빛의 여행: 빛 알갱이가 지구에서 은하까지 같은 빠르기로 날아간다 */
+.cover__lgt-photon {
+  animation: cover-lgt-photon 3.2s linear infinite;
+}
+
+@keyframes cover-lgt-photon {
+  from {
+    transform: translate(74px, 98px);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(292px, 98px);
+    opacity: 0;
+  }
+}
+
+.cover__lgt-beam {
+  animation: cover-lgt-beam 1s linear infinite;
+}
+
+@keyframes cover-lgt-beam {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+/* 블랙홀: 원반의 빛 무늬가 돌고, 별빛이 그림자 쪽으로 빨려 든다 */
+.cover__bh-spin {
+  animation: cover-bh-spin 2.4s linear infinite;
+}
+
+@keyframes cover-bh-spin {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+.cover__bh-ray {
+  animation: cover-bh-ray 1.6s linear infinite;
+}
+
+@keyframes cover-bh-ray {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+/* 우주 주소: 여기 표시가 차례로 퍼지고, 은하는 아주 천천히 돈다 */
+.cover__adr-ping {
+  animation: cover-adr-ping 1.5s ease-out infinite;
+}
+
+@keyframes cover-adr-ping {
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.cover__adr-galaxy {
+  animation: cover-adr-galaxy 90s linear infinite;
+}
+
+@keyframes cover-adr-galaxy {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* 로켓: 몸체가 떨리며 들썩이고, 불꽃이 일렁이고, 연기가 옆으로 퍼진다 */
+.cover__rkt-ship {
+  animation: cover-rkt-ship 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rkt-ship {
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+.cover__rkt-flame {
+  transform-origin: 180px 125px;
+  animation: cover-rkt-flame 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rkt-flame {
+  to {
+    transform: scale(0.92, 0.82);
+  }
+}
+
+.cover__rkt-glow {
+  animation: cover-rkt-glow 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rkt-glow {
+  to {
+    opacity: 0.7;
+  }
+}
+
+.cover__rkt-smoke {
+  animation: cover-rkt-smoke 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rkt-smoke {
+  to {
+    transform: translateX(var(--rkt-dx));
+  }
+}
+
+.cover__rkt-beacon {
+  animation: cover-rkt-beacon 1s steps(2) infinite;
+}
+
+@keyframes cover-rkt-beacon {
+  to {
+    opacity: 0.2;
+  }
+}
+
+/* ---- 앞서 다시 그린 표지 (home.css 에서 옮김) ---- */
+
+/* 우주 점프: 우주인이 천천히 오르내린다 */
+.cover.cover--jump {
+  background: radial-gradient(130% 120% at 80% 0%, #16204a 0%, #050814 60%, #020308 100%);
+}
+
+.cover__jumper {
+  animation: cover-jump 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-jump {
+  from {
+    transform: translateY(30px);
+  }
+  to {
+    transform: translateY(-16px);
+  }
+}
+
+/* 우주인이 높이 뜰수록 그림자는 작고 옅어지고, 땅에 닿을 때만 먼지가 인다 */
+.cover__jump-shadow {
+  transform-origin: 180px 166px;
+  animation: cover-jump-shadow 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-jump-shadow {
+  to {
+    transform: scale(0.5);
+    opacity: 0.12;
+  }
+}
+
+.cover__dust {
+  transform-origin: 180px 164px;
+  animation: cover-dust 2.4s ease-out infinite alternate;
+}
+
+@keyframes cover-dust {
+  to {
+    transform: scale(1.8) translateY(-3px);
+    opacity: 0;
+  }
+}

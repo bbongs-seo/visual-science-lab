@@ -1,0 +1,203 @@
+/* 「물과 공기, 열」 묶음 레슨들의 카드 표지 (SVG). 묶음 카드 표지는 묶음 안 첫 레슨의 표지를 쓴다 */
+
+import "../../styles/covers/weather.css";
+
+const WATER_JARS = [62, 180, 298];
+
+/** 유리병 하나: 투명한 몸통, 왼쪽 반사광, 아래 이름 */
+const jar = (x, label, color) => `
+  <rect x="${x - 42}" y="38" width="84" height="104" rx="14" fill="#fff" fill-opacity="0.06" stroke="#d4ecff" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="${x - 36}" y="46" width="5" height="84" rx="2.5" fill="#fff" opacity="0.16"/>
+  <text x="${x}" y="164" text-anchor="middle" fill="${color}">${label}</text>`;
+
+const bead = ([x, y], fill, cls = "", style = "") => `<circle${cls ? ` class="${cls}"` : ""}${style ? ` style="${style}"` : ""} cx="${x}" cy="${y}" r="7.5" fill="url(#wat-${fill})"/>`;
+
+/** 물의 세 모습: 얼음은 알갱이가 줄지어 붙잡고, 물은 모여서 움직이고, 수증기는 멀리 흩어져 빠르게 날아다닌다. 열을 받을수록 오른쪽으로 */
+function waterCover() {
+  const [a, b, c] = WATER_JARS;
+  const ice = [0, 1, 2, 3].flatMap((r) => [-1, 0, 1].map((k) => [a + k * 19, 76 + r * 18]));
+  const bonds = ice
+    .flatMap(([x, y]) => [[x + 19, y], [x, y + 18]].filter(([nx, ny]) => ice.some(([px, py]) => px === nx && py === ny)).map(([nx, ny]) => `<line x1="${x}" y1="${y}" x2="${nx}" y2="${ny}"/>`))
+    .join("");
+  const water = [[-24, 128], [-8, 130], [8, 128], [24, 129], [-17, 114], [0, 115], [17, 113], [-26, 104], [-8, 101], [10, 102], [26, 106]].map(([dx, y]) => [b + dx, y]);
+  const steam = [[-22, 56], [18, 50], [-4, 80], [24, 96], [-24, 112], [6, 126]].map(([dx, y]) => [c + dx, y]);
+  const heat = (x, text) => `
+    <g transform="translate(${x} 92)">
+      <path d="M -8 -8 L 0 0 L -8 8 M 0 -8 L 8 0 L 0 8" fill="none" stroke="url(#wat-heat)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text y="-16" text-anchor="middle" class="cover__temp">${text}</text>
+    </g>`;
+  return `
+    <div class="cover cover--water" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="wat-ice" cx="0.35" cy="0.32"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#d4f0ff"/><stop offset="1" stop-color="#79b8e6"/></radialGradient>
+          <radialGradient id="wat-water" cx="0.35" cy="0.32"><stop offset="0" stop-color="#bfe8ff"/><stop offset="0.45" stop-color="#3fa6f2"/><stop offset="1" stop-color="#1a5cb4"/></radialGradient>
+          <radialGradient id="wat-steam" cx="0.35" cy="0.32"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#eef6fc"/><stop offset="1" stop-color="#a9c4da"/></radialGradient>
+          <linearGradient id="wat-pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb0ff" stop-opacity="0.35"/><stop offset="1" stop-color="#2a72d0" stop-opacity="0.55"/></linearGradient>
+          <linearGradient id="wat-heat" x1="0" x2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient>
+        </defs>
+        ${jar(a, "얼음", "#d4f0ff")}${jar(b, "물", "#8fd0ff")}${jar(c, "수증기", "#f2f8ff")}
+        <g stroke="#bfe6ff" stroke-opacity="0.55" stroke-width="2">${bonds}</g>
+        ${ice.map((p) => bead(p, "ice")).join("")}
+        <path d="M ${b - 40} 94 q 10 -3 20 0 t 20 0 t 20 0 t 20 0 L ${b + 40} 128 q 0 12 -12 12 L ${b - 28} 140 q -12 0 -12 -12 Z" fill="url(#wat-pool)"/>
+        ${water.map((p, i) => bead(p, "water", "cover__jiggle", `animation-delay:${(-i * 0.23).toFixed(2)}s`)).join("")}
+        ${steam.map(([x, y], i) => `<g class="cover__steam cover__steam--${i % 3}"><path d="M ${x - 20} ${y} h 10 M ${x - 18} ${y + 4} h 7" stroke="#fff" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round"/>${bead([x, y], "steam")}</g>`).join("")}
+        ${heat((a + b) / 2, "0℃")}${heat((b + c) / 2, "100℃")}
+      </svg>
+    </div>`;
+}
+
+/** 바닷가 바람(낮): 햇볕에 땅이 먼저 데워져 공기가 솟고, 시원한 바다 공기가 그 자리로 불어 들어온다 */
+function breezeCover() {
+  // 땅 위로 솟는 아지랑이
+  const shimmer = [104, 128, 150].map((x, i) => `<path class="cover__breeze-rise" style="animation-delay:${(-i * 0.9).toFixed(1)}s" d="M ${x} 124 q -5 -7 0 -14 t 0 -14 t 0 -14" fill="none" stroke="#ff9a3d" stroke-width="2.4" stroke-linecap="round"/>`).join("");
+  // 공기가 도는 길(바다 → 땅 → 위 → 바다 → 아래)
+  const loop = "M 284 70 L 284 94 Q 284 114 264 114 L 102 114 Q 82 114 82 94 L 82 68 Q 82 48 102 48 L 264 48 Q 284 48 284 68";
+  // 해가 오른쪽 위에 있으니 덤불도 오른쪽 위가 밝다
+  const bush = ([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="3" rx="11" ry="2.5" fill="#2f5a22" opacity="0.4"/><circle cx="-5" cy="-2" r="6" fill="url(#brz-bush)"/><circle cx="4" cy="-4" r="7" fill="url(#brz-bush)"/></g>`;
+  const head = (x, y, deg, color) => `<path d="M -7 -6 L 3 0 L -7 6" transform="translate(${x} ${y}) rotate(${deg})" fill="none" stroke="${color}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `
+    <div class="cover cover--breeze" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="brz-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fe0"/><stop offset="0.7" stop-color="#9fd0f6"/><stop offset="1" stop-color="#d8eefc"/></linearGradient>
+          <radialGradient id="brz-sun"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.22" stop-color="#ffe27a"/><stop offset="0.32" stop-color="#ffd25a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>
+          <radialGradient id="brz-heat" cx="0.5" cy="1" r="0.9"><stop offset="0" stop-color="#ff9a3d" stop-opacity="0.45"/><stop offset="1" stop-color="#ff9a3d" stop-opacity="0"/></radialGradient>
+          <linearGradient id="brz-land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc45a"/><stop offset="1" stop-color="#4f8a35"/></linearGradient>
+          <linearGradient id="brz-sand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a8"/><stop offset="1" stop-color="#d9b96e"/></linearGradient>
+          <linearGradient id="brz-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa0e6"/><stop offset="1" stop-color="#14508f"/></linearGradient>
+          <linearGradient id="brz-air" gradientUnits="userSpaceOnUse" x1="82" y1="0" x2="284" y2="0"><stop offset="0" stop-color="#ff8a3d"/><stop offset="0.5" stop-color="#fff3e6"/><stop offset="1" stop-color="#2f8dff"/></linearGradient>
+          <linearGradient id="brz-roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a5a"/><stop offset="1" stop-color="#b83a2a"/></linearGradient>
+          <radialGradient id="brz-bush" cx="0.65" cy="0.3"><stop offset="0" stop-color="#8fd06a"/><stop offset="0.6" stop-color="#3f8a32"/><stop offset="1" stop-color="#25601f"/></radialGradient>
+          <linearGradient id="brz-trunk" x1="0" x2="1"><stop offset="0" stop-color="#b07a46"/><stop offset="1" stop-color="#6f4522"/></linearGradient>
+        </defs>
+        <rect width="360" height="190" fill="url(#brz-sky)"/>
+        <circle cx="322" cy="22" r="54" fill="url(#brz-sun)"/>
+        <!-- 솟은 공기가 식어 땅 위에 구름이 생긴다 -->
+        <g fill="#fff">
+          <ellipse cx="74" cy="30" rx="30" ry="9" opacity="0.95"/><ellipse cx="62" cy="24" rx="13" ry="10"/><ellipse cx="82" cy="20" rx="15" ry="13"/><ellipse cx="98" cy="27" rx="11" ry="8"/>
+          <ellipse cx="80" cy="36" rx="30" ry="4" fill="#c9dbee" opacity="0.7"/>
+        </g>
+        <g fill="#fff" opacity="0.7"><ellipse cx="200" cy="22" rx="16" ry="4"/><ellipse cx="208" cy="19" rx="8" ry="4.5"/></g>
+        <!-- 바다: 수평선 아래로 깊어지는 물, 잔물결 -->
+        <rect y="132" width="360" height="58" fill="url(#brz-sea)"/>
+        <path d="M 0 132 H 360" stroke="#d6efff" stroke-width="1.2" opacity="0.8"/>
+        <g class="cover__breeze-ripple" fill="none" stroke="#d6efff" stroke-linecap="round" stroke-width="1.4" opacity="0.65">
+          <path d="M 236 150 q 6 -3 12 0 q 6 3 12 0"/><path d="M 290 166 q 6 -3 12 0 q 6 3 12 0"/><path d="M 236 178 q 6 -3 12 0 q 6 3 12 0"/><path d="M 300 142 q 5 -2 10 0"/>
+        </g>
+        <!-- 돛단배: 돛이 땅 쪽(왼쪽)으로 부푼다 -->
+        <g transform="translate(330 140)">
+          <path d="M -13 0 L 13 0 L 8 6 L -8 6 Z" fill="#7a4a2a"/>
+          <path d="M 2 -1 L 2 -28" stroke="#5a3a20" stroke-width="1.4"/>
+          <path d="M 1 -27 Q -15 -15 -9 -3 L 1 -3 Z" fill="#fff"/><path d="M 3 -22 Q 9 -13 8 -3 L 3 -3 Z" fill="#ffd9c4"/>
+        </g>
+        <!-- 햇볕에 먼저 데워지는 땅과 모래사장 -->
+        <ellipse cx="80" cy="128" rx="120" ry="40" fill="url(#brz-heat)"/>
+        <path d="M 0 124 Q 90 116 160 126 Q 196 132 214 146 Q 222 168 206 190 L 0 190 Z" fill="url(#brz-sand)"/>
+        <path d="M 0 126 Q 80 118 146 128 Q 170 134 178 148 Q 184 170 172 190 L 0 190 Z" fill="url(#brz-land)"/>
+        <path d="M 214 146 Q 222 168 206 190" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+        <path d="M 222 150 Q 228 168 216 188" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity="0.45"/>
+        <path d="M 0 126 Q 80 118 146 128 Q 166 132 174 140" fill="none" stroke="#b6e07a" stroke-width="2" opacity="0.7"/>
+        ${[[124, 142, 1], [140, 150, 0.8], [16, 150, 1.1], [62, 168, 1.3], [104, 176, 1.2]].map(bush).join("")}
+        <!-- 집 -->
+        <g transform="translate(26 98)">
+          <rect x="0" y="12" width="34" height="22" fill="#fdf3dc"/><rect x="0" y="12" width="10" height="22" fill="#e8d9b8"/>
+          <path d="M -5 14 L 17 -2 L 39 14 Z" fill="url(#brz-roof)"/>
+          <rect x="21" y="17" width="8" height="7" fill="#7ec6f0" stroke="#fff" stroke-width="1"/><rect x="11" y="21" width="7" height="13" fill="#9a5a32"/>
+        </g>
+        <!-- 야자수: 바닷바람에 잎이 땅 쪽으로 쏠린다 -->
+        <path d="M 192 142 Q 190 120 178 100" fill="none" stroke="url(#brz-trunk)" stroke-width="5" stroke-linecap="round"/>
+        <g class="cover__breeze-palm" fill="#2f8a3a">
+          <path d="M 178 100 Q 160 90 146 100 Q 162 94 178 102 Z"/><path d="M 178 100 Q 164 82 148 84 Q 164 86 178 101 Z"/>
+          <path d="M 178 100 Q 178 84 168 76 Q 176 86 179 101 Z" fill="#3fa04a"/><path d="M 178 100 Q 188 88 196 90 Q 188 92 179 102 Z" fill="#3fa04a"/>
+          <path d="M 178 100 Q 158 102 154 114 Q 164 104 178 102 Z"/>
+          <circle cx="180" cy="103" r="2.6" fill="#7a4a22"/><circle cx="176" cy="104" r="2.4" fill="#6a3e1c"/>
+        </g>
+        ${shimmer}
+        <!-- 공기의 순환: 땅 위는 따뜻해 솟고, 바다 위는 시원해 가라앉는다 -->
+        <path d="${loop}" fill="none" stroke="#0b3a70" stroke-opacity="0.16" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="cover__breeze-flow" d="${loop}" fill="none" stroke="url(#brz-air)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7"/>
+        ${head(82, 78, -90, "#ff8a3d")}${head(184, 48, 0, "#ffffff")}${head(284, 86, 90, "#3f9dff")}
+        <path d="M 214 114 L 184 114" stroke="#2f8dff" stroke-width="5" stroke-linecap="round"/>
+        ${head(182, 114, 180, "#2f8dff")}
+        <text x="234" y="104" text-anchor="middle" class="cover__breeze-label">바닷바람</text>
+      </svg>
+    </div>`;
+}
+
+/** 열의 이동: 불에 닿은 프라이팬 바닥부터 금속 손잡이까지 열이 번지고, 나무 손잡이는 열을 잘 전하지 않아 잡을 수 있다 */
+function heatCover() {
+  // 가스 불꽃: 바깥은 주황, 속은 파랑
+  const flame = (x, h, i) => `
+    <g class="cover__heat-flame" style="animation-delay:${(-i * 0.13).toFixed(2)}s">
+      <path d="M ${x - 6} 158 Q ${x - 8} ${158 - h * 0.55} ${x} ${158 - h} Q ${x + 8} ${158 - h * 0.55} ${x + 6} 158 Z" fill="url(#heat-flame)"/>
+      <path d="M ${x - 3.5} 158 Q ${x - 4} ${158 - h * 0.4} ${x} ${158 - h * 0.62} Q ${x + 4} ${158 - h * 0.4} ${x + 3.5} 158 Z" fill="#5aa8ff" opacity="0.9"/>
+    </g>`;
+  const flames = [[82, 14], [94, 18], [106, 21], [120, 23], [134, 21], [146, 18], [158, 14]].map(([x, h], i) => flame(x, h, i)).join("");
+  // 손잡이 쇠막대를 따라 나무 쪽으로 번지는 열
+  const pulse = [0, 1, 2].map((i) => `<path class="cover__heat-pulse" style="animation-delay:${(i * 0.35).toFixed(2)}s" d="M ${194 + i * 12} 99 l 5 4.5 l -5 4.5" fill="none" stroke="#fff6d8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+  const steam = [100, 122, 142].map((x, i) => `<path class="cover__heat-steam" style="animation-delay:${(-i * 0.8).toFixed(1)}s" d="M ${x} 92 q -6 -8 0 -16 t 0 -16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`).join("");
+  return `
+    <div class="cover cover--heat" aria-hidden="true">
+      <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="heat-bg" gradientUnits="userSpaceOnUse" cx="120" cy="165" r="260"><stop offset="0" stop-color="#5a2a18"/><stop offset="0.35" stop-color="#2a1a22"/><stop offset="1" stop-color="#10131f"/></radialGradient>
+          <radialGradient id="heat-glow"><stop offset="0" stop-color="#ff9a3d" stop-opacity="0.75"/><stop offset="0.5" stop-color="#ff6a2a" stop-opacity="0.25"/><stop offset="1" stop-color="#ff6a2a" stop-opacity="0"/></radialGradient>
+          <radialGradient id="heat-cool"><stop offset="0" stop-color="#6ab8ff" stop-opacity="0.35"/><stop offset="1" stop-color="#6ab8ff" stop-opacity="0"/></radialGradient>
+          <linearGradient id="heat-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3d7bff"/><stop offset="0.35" stop-color="#ffb347"/><stop offset="1" stop-color="#ffe9a0"/></linearGradient>
+          <radialGradient id="heat-pan" gradientUnits="userSpaceOnUse" cx="120" cy="152" r="92"><stop offset="0" stop-color="#ffe08a"/><stop offset="0.22" stop-color="#ff8a2a"/><stop offset="0.48" stop-color="#d8361e"/><stop offset="0.75" stop-color="#6a2c2a"/><stop offset="1" stop-color="#3c404a"/></radialGradient>
+          <radialGradient id="heat-inside" gradientUnits="userSpaceOnUse" cx="120" cy="112" r="72"><stop offset="0" stop-color="#9a4630"/><stop offset="0.55" stop-color="#4e3a3c"/><stop offset="1" stop-color="#3a3f4a"/></radialGradient>
+          <linearGradient id="heat-rim" x1="0" x2="1"><stop offset="0" stop-color="#8d939e"/><stop offset="0.4" stop-color="#e6eaf0"/><stop offset="1" stop-color="#ff9a5a"/></linearGradient>
+          <linearGradient id="heat-stem" gradientUnits="userSpaceOnUse" x1="186" y1="0" x2="236" y2="0"><stop offset="0" stop-color="#ff6a2a"/><stop offset="0.45" stop-color="#d0603a"/><stop offset="1" stop-color="#9aa1ad"/></linearGradient>
+          <linearGradient id="heat-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ad6a"/><stop offset="0.45" stop-color="#bf7c3a"/><stop offset="1" stop-color="#7a4620"/></linearGradient>
+          <radialGradient id="heat-yolk" cx="0.38" cy="0.35"><stop offset="0" stop-color="#fff2a0"/><stop offset="0.5" stop-color="#ffc21a"/><stop offset="1" stop-color="#f08a00"/></radialGradient>
+          <linearGradient id="heat-stove" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f5a"/><stop offset="0.15" stop-color="#2c3038"/><stop offset="1" stop-color="#17191f"/></linearGradient>
+        </defs>
+        <rect width="360" height="190" fill="url(#heat-bg)"/>
+        <g stroke="#fff" stroke-opacity="0.04">${[40, 80, 120].map((y) => `<path d="M 0 ${y} H 360"/>`).join("")}${[60, 120, 180, 240, 300].map((x) => `<path d="M ${x} 0 V 158"/>`).join("")}</g>
+        <!-- 가스레인지 -->
+        <rect y="158" width="360" height="32" fill="url(#heat-stove)"/>
+        <ellipse cx="120" cy="160" rx="48" ry="7" fill="#22252c" stroke="#5a606c" stroke-width="1"/>
+        <ellipse cx="120" cy="159" rx="32" ry="4.5" fill="#4a4f5a"/>
+        <ellipse class="cover__heat-glow" cx="120" cy="146" rx="86" ry="34" fill="url(#heat-glow)"/>
+        ${flames}
+        <g fill="#2a2d34"><rect x="62" y="140" width="4" height="20" rx="1"/><rect x="174" y="140" width="4" height="20" rx="1"/></g>
+        <!-- 손잡이: 쇠막대는 달아오르고 나무 손잡이는 시원하다 -->
+        <g transform="rotate(-7 190 104)">
+          <ellipse cx="286" cy="103" rx="62" ry="22" fill="url(#heat-cool)"/>
+          <ellipse cx="206" cy="103" rx="34" ry="13" fill="url(#heat-glow)" opacity="0.7"/>
+          <rect x="184" y="98.5" width="54" height="10" rx="3" fill="url(#heat-stem)"/>
+          <rect x="184" y="99.5" width="54" height="2" rx="1" fill="#fff" opacity="0.3"/>
+          ${pulse}
+          <rect x="232" y="94" width="104" height="18" rx="9" fill="url(#heat-wood)"/>
+          <g fill="none" stroke="#6b3a16" stroke-opacity="0.4" stroke-width="1" stroke-linecap="round">
+            <path d="M 250 100 q 20 -3 40 0 t 34 0"/><path d="M 246 106 q 24 3 46 0 t 30 1"/>
+          </g>
+          <rect x="240" y="96" width="90" height="3" rx="1.5" fill="#fff" opacity="0.22"/>
+          <rect x="230" y="93" width="9" height="20" rx="2.5" fill="#a9afba"/><rect x="231" y="94" width="7" height="3" rx="1" fill="#e6eaf0" opacity="0.7"/>
+          <ellipse cx="324" cy="103" rx="4.5" ry="3" fill="#2a1a10"/>
+          <text x="210" y="90" text-anchor="middle" class="cover__heat-label cover__heat-label--hot">금속</text>
+          <text x="288" y="86" text-anchor="middle" class="cover__heat-label cover__heat-label--cool">나무</text>
+        </g>
+        <!-- 프라이팬: 불에 닿은 바닥부터 붉게 달아오른다 -->
+        <path d="M 46 104 L 60 134 A 60 12 0 0 0 180 134 L 194 104 Z" fill="url(#heat-pan)"/>
+        <path d="M 52 110 L 62 132" stroke="#fff" stroke-opacity="0.18" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="120" cy="104" rx="74" ry="19" fill="url(#heat-rim)"/>
+        <ellipse cx="120" cy="105.5" rx="69" ry="16" fill="url(#heat-inside)"/>
+        <!-- 달걀이 지글지글 익는다 -->
+        <path d="M 92 106 Q 88 96 104 95 Q 116 90 130 95 Q 146 97 140 107 Q 136 116 116 115 Q 94 116 92 106 Z" fill="#fbf8ef"/>
+        <ellipse cx="114" cy="110" rx="20" ry="3" fill="#e3d9c4" opacity="0.6"/>
+        <circle cx="117" cy="103" r="7.5" fill="url(#heat-yolk)"/>
+        <circle cx="114.5" cy="100.5" r="2" fill="#fff" opacity="0.8"/>
+        <g fill="#fff" opacity="0.55"><circle cx="88" cy="104" r="1.3"/><circle cx="144" cy="102" r="1.1"/><circle cx="142" cy="110" r="1.4"/><circle cx="98" cy="114" r="1"/></g>
+        ${steam}
+      </svg>
+    </div>`;
+}
+
+/** cover.kind → 표지 HTML */
+export const covers = {
+  water: waterCover,
+  breeze: breezeCover,
+  heat: heatCover,
+};

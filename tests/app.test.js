@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { parseHash } from "../src/app/router.js";
-import { LESSONS, SUBJECTS } from "../src/catalog.js";
+import { gradeOrder, LESSONS, SUBJECTS } from "../src/catalog.js";
 import { completeMission, getLessonProgress, recordQuiz, totalStars } from "../src/shared/progress.js";
 
 const lessonContents = import.meta.glob("../src/lessons/**/content.js", { eager: true });
@@ -35,6 +35,20 @@ describe("catalog", () => {
       if (categories) expect(categories.map((c) => c.id)).toContain(lesson.category);
     }
   );
+});
+
+describe("gradeOrder", () => {
+  it("저학년·앞 학기가 먼저, 심화는 맨 뒤", () => {
+    const grades = ["심화", "5학년 1학기", "4학년 2학기", "3학년 2학기", "4학년 1학기", "6학년 2학기"];
+    expect(grades.sort((a, b) => gradeOrder(a) - gradeOrder(b))).toEqual([
+      "3학년 2학기",
+      "4학년 1학기",
+      "4학년 2학기",
+      "5학년 1학기",
+      "6학년 2학기",
+      "심화",
+    ]);
+  });
 });
 
 describe("progress", () => {

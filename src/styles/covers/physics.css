@@ -1,0 +1,236 @@
+/* 「빛과 파동 · 일상 속 물리」 묶음 표지 전용 스타일. 공통 .cover 규칙은 home.css 에 있다 */
+
+/* 날개: 바람 줄 무늬가 유선을 따라 흐른다. 빠르기는 줄마다 style 로 받는다 */
+.cover__wing-flow {
+  stroke-dasharray: 10 18;
+  animation: cover-wing-flow 0.6s linear infinite;
+}
+
+@keyframes cover-wing-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.cover__wing-lift {
+  animation: cover-wing-lift 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-wing-lift {
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+.cover__wing-label {
+  font-weight: 800;
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: rgba(10, 40, 90, 0.55);
+  stroke-width: 3px;
+}
+
+/* 그림자: 인형이 손전등에서 멀어지면(오른쪽) 그림자가 작아진다. 배율 = (렌즈→스크린) ÷ (렌즈→인형) = 232 ÷ (x − 66) */
+.cover__shd-toy {
+  animation: cover-shd-toy 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes cover-shd-toy {
+  25% {
+    transform: translateX(16.25px);
+  }
+  50% {
+    transform: translateX(32.5px);
+  }
+  75% {
+    transform: translateX(48.75px);
+  }
+  to {
+    transform: translateX(65px);
+  }
+}
+
+.cover__shd-shadow {
+  transform-origin: 298px 100px;
+  animation: cover-shd-shadow 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes cover-shd-shadow {
+  from {
+    transform: scale(3.14);
+  }
+  25% {
+    transform: scale(2.57);
+  }
+  50% {
+    transform: scale(2.18);
+  }
+  75% {
+    transform: scale(1.89);
+  }
+  to {
+    transform: scale(1.67);
+  }
+}
+
+.cover__shd-rays {
+  transform-origin: 0 100px;
+  animation: cover-shd-rays 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes cover-shd-rays {
+  from {
+    transform: scaleY(3.14);
+  }
+  25% {
+    transform: scaleY(2.57);
+  }
+  50% {
+    transform: scaleY(2.18);
+  }
+  75% {
+    transform: scaleY(1.89);
+  }
+  to {
+    transform: scaleY(1.67);
+  }
+}
+
+.cover__shd-glow {
+  animation: cover-shd-glow 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-shd-glow {
+  from {
+    opacity: 0.75;
+  }
+}
+
+/* 노을: 해가 아주 천천히 지평선 아래로 내려가고 바다 위 햇빛 길이 반짝인다 */
+.cover__sky-sun {
+  animation: cover-sky-sun 8s ease-in-out infinite alternate;
+}
+
+@keyframes cover-sky-sun {
+  to {
+    transform: translateY(6px);
+  }
+}
+
+.cover__sky-glow {
+  animation: cover-sky-glow 8s ease-in-out infinite alternate;
+}
+
+@keyframes cover-sky-glow {
+  to {
+    opacity: 0.8;
+  }
+}
+
+.cover__sky-glitter {
+  animation: cover-sky-glitter 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-sky-glitter {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.cover__sky-lamp {
+  animation: cover-sky-lamp 2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-sky-lamp {
+  from {
+    opacity: 0.4;
+  }
+}
+
+/* 무지개: 비가 내리고, 빗방울을 지나는 빛이 흐르며, 갈라진 색 빛이 반짝인다 */
+.cover__rb-rain line {
+  stroke-dasharray: 7 17;
+  animation: cover-rb-rain 0.8s linear infinite;
+}
+
+@keyframes cover-rb-rain {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.cover__rb-light {
+  stroke-dasharray: 6 5;
+  animation: cover-rb-light 0.9s linear infinite;
+}
+
+@keyframes cover-rb-light {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+.cover__rb-fan {
+  animation: cover-rb-fan 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes cover-rb-fan {
+  from {
+    opacity: 0.65;
+  }
+}
+
+/* ---- 앞서 다시 그린 표지 (home.css 에서 옮김) ---- */
+
+/* 소리: 줄에서 물결이 퍼진다 */
+.cover.cover--sound {
+  background: radial-gradient(120% 120% at 50% 70%, #1d3566 0%, #0a1030 75%);
+}
+
+.cover__wave {
+  fill: none;
+  stroke-width: 2;
+  transform-origin: 200px 135px;
+  animation: cover-wave 2.4s linear infinite;
+}
+
+@keyframes cover-wave {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(5);
+    opacity: 0;
+  }
+}
+
+/* 떨리는 줄: 활처럼 휜 줄을 위아래로 뒤집어 빠르게 떤다 */
+.cover__string {
+  transform-origin: 0 133.5px;
+  animation: cover-string 0.09s linear infinite alternate;
+}
+
+@keyframes cover-string {
+  to {
+    transform: scaleY(-1);
+  }
+}
+
+.cover__note {
+  animation: cover-note 3.3s ease-in-out infinite;
+}
+
+@keyframes cover-note {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}

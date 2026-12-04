@@ -1,0 +1,203 @@
+/* 「땅의 변화」 묶음 표지 전용 스타일. 공통 .cover 규칙은 home.css 에 있다 */
+
+/* 지층: 바닷물 속 흙 알갱이가 천천히 가라앉는다 */
+.cover.cover--strata {
+  background: #c4e2f8;
+}
+
+.cover__strata-sink circle {
+  animation: cover-strata-sink 3.2s ease-in infinite;
+}
+
+@keyframes cover-strata-sink {
+  0% {
+    transform: translateY(-3px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+/* 화산: 화산재가 부풀고, 용암이 비탈을 타고 흘러내리고, 마그마가 일렁인다 */
+.cover.cover--volcano {
+  background: #3a1d3a;
+}
+
+.cover__volcano-ash {
+  transform-origin: 180px 40px;
+  animation: cover-volcano-ash 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-volcano-ash {
+  to {
+    transform: translateY(-4px) scale(1.05);
+  }
+}
+
+.cover__volcano-flow {
+  stroke-dasharray: 4 7;
+  animation: cover-volcano-flow 1.2s linear infinite;
+}
+
+@keyframes cover-volcano-flow {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+.cover__volcano-magma,
+.cover__volcano-fountain {
+  animation: cover-volcano-glow 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-volcano-glow {
+  to {
+    opacity: 0.8;
+  }
+}
+
+.cover__volcano-quake {
+  animation: cover-volcano-quake 2.4s ease-in-out infinite;
+}
+
+@keyframes cover-volcano-quake {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 지구 속: 내핵이 천천히 빛난다 */
+.cover.cover--layers {
+  background: #070b1c;
+}
+
+.cover__layers-core {
+  animation: cover-layers-core 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes cover-layers-core {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.cover__layers-label {
+  fill: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: #070b1c;
+  stroke-width: 3px;
+}
+
+/* 지진파: 파면이 바깥으로 번지고(P파가 더 빠르다), 지진계 펜이 흔들림을 적고, 진앙의 집이 흔들린다 */
+.cover.cover--waves {
+  background: #2c4f8e;
+}
+
+.cover__waves-p,
+.cover__waves-s,
+.cover__waves-focus {
+  transform-origin: 72px 152px;
+}
+
+.cover__waves-p {
+  animation: cover-waves-out 1.6s ease-out infinite;
+}
+
+.cover__waves-s {
+  animation: cover-waves-out 2.6s ease-out infinite;
+}
+
+@keyframes cover-waves-out {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.55;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.04);
+    opacity: 0.55;
+  }
+}
+
+.cover__waves-focus {
+  animation: cover-waves-focus 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-waves-focus {
+  to {
+    transform: scale(1.25);
+  }
+}
+
+/* 기본 위치는 종이 밖(기록이 다 보임), 움직일 때만 왼쪽에서 오른쪽으로 걷힌다 */
+.cover__waves-pen {
+  transform: translateX(170px);
+  animation: cover-waves-pen 5s linear infinite;
+}
+
+@keyframes cover-waves-pen {
+  0% {
+    transform: translateX(0);
+  }
+  45%,
+  100% {
+    transform: translateX(170px);
+  }
+}
+
+.cover__waves-shake {
+  animation: cover-waves-shake 0.35s ease-in-out infinite alternate;
+}
+
+@keyframes cover-waves-shake {
+  from {
+    transform: translateX(-0.8px);
+  }
+  to {
+    transform: translateX(0.8px);
+  }
+}
+
+.cover__waves-label {
+  font-size: 13px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: #2a1f1a;
+  stroke-width: 3px;
+}
+
+.cover__waves-tag {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* ---- 앞서 다시 그린 표지 (home.css 에서 옮김) ---- */
+
+/* 강: 위쪽은 하늘 */
+.cover.cover--river {
+  background: linear-gradient(180deg, #5aa6e8 0%, #a9d4f4 55%, #e2f1fb 100%);
+}
+
+.cover__flow {
+  stroke-dasharray: 3 9;
+  animation: cover-flow 1.4s linear infinite;
+}
+
+@keyframes cover-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}

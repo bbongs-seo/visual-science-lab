@@ -214,6 +214,30 @@ export const LESSONS = [
     load: () => import("./lessons/science/volcano/index.js"),
   },
   {
+    id: "science/earth-layers",
+    subject: "science",
+    category: "land",
+    title: "지구 속 네 층 탐험",
+    question: "지구 한가운데는 어떤 모습일까?",
+    unit: "지구 내부 구조",
+    grade: "심화",
+    stars: 6,
+    cover: { kind: "layers" },
+    load: () => import("./lessons/science/earth-layers/index.js"),
+  },
+  {
+    id: "science/seismic-waves",
+    subject: "science",
+    category: "land",
+    title: "지진파 P파와 S파",
+    question: "어떤 지진파가 먼저 도착할까?",
+    unit: "지진파",
+    grade: "심화",
+    stars: 6,
+    cover: { kind: "waves" },
+    load: () => import("./lessons/science/seismic-waves/index.js"),
+  },
+  {
     id: "science/sound",
     subject: "science",
     category: "physics",
@@ -312,3 +336,9 @@ export const LESSONS = [
 ];
 
 export const findLesson = (id) => LESSONS.find((lesson) => lesson.id === id);
+
+/** 학년 순서 값: "3학년 1학기" < "3학년 2학기" < "4학년 1학기" … < "심화"(학년 표시가 아닌 건 맨 뒤) */
+export function gradeOrder(grade) {
+  const match = /(\d)학년 (\d)학기/.exec(grade);
+  return match ? Number(match[1]) * 2 + Number(match[2]) : 99;
+}

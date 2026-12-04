@@ -1,0 +1,171 @@
+/* 「우주와 지구」 묶음 표지 전용 스타일. 공통 .cover 규칙은 home.css 에 있다 */
+
+.cover--phases text,
+.cover--stars text,
+.cover__sp-label {
+  font-family: var(--font-display);
+  paint-order: stroke;
+  stroke: rgba(4, 7, 22, 0.75);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* 북쪽 하늘: 지평선 위가 살짝 밝은 밤하늘. 하늘은 북극성을 가운데 두고 조금씩 돌고, 북극성만 제자리에서 빛난다 */
+.cover.cover--stars {
+  background: linear-gradient(180deg, #050a24 0%, #0b1440 55%, #1e275e 100%);
+}
+
+.cover__str-sky {
+  transform-origin: 176px 70px;
+  animation: cover-str-turn 9s ease-in-out infinite alternate;
+}
+
+@keyframes cover-str-turn {
+  to {
+    transform: rotate(-7deg);
+  }
+}
+
+.cover__str-guide {
+  animation: cover-str-guide 1.4s linear infinite;
+}
+
+@keyframes cover-str-guide {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+
+.cover__str-polaris {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cover-str-polaris 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-str-polaris {
+  to {
+    transform: scale(1.18);
+    opacity: 0.8;
+  }
+}
+
+.cover__str-name {
+  fill: #ffe9a0;
+  font-size: 13px;
+}
+
+.cover__str-north {
+  fill: #ffd34d;
+  font-size: 14px;
+}
+
+/* 달의 모양 변화: 아래쪽이 조금 밝은 밤하늘, 달이 지나는 길이 천천히 흐른다 */
+.cover.cover--phases {
+  background: radial-gradient(130% 120% at 50% 100%, #26306a 0%, #0e1645 45%, #060a24 100%);
+}
+
+.cover--phases text {
+  fill: #e8eeff;
+  font-size: 12px;
+}
+
+.cover__ph-path {
+  animation: cover-ph-path 1.8s linear infinite;
+}
+
+@keyframes cover-ph-path {
+  to {
+    stroke-dashoffset: -9;
+  }
+}
+
+.cover__ph-full {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cover-ph-full 3s ease-in-out infinite alternate;
+}
+
+@keyframes cover-ph-full {
+  to {
+    transform: scale(1.1);
+    opacity: 0.75;
+  }
+}
+
+/* 지구와 해·달: 지구 사진이 스스로 돌고, 햇빛 점선이 해에서 지구로 흐른다 */
+.cover__sp-label {
+  font-size: 14px;
+}
+
+.cover__sp-spin {
+  animation: cover-sp-spin 48s linear infinite;
+}
+
+@keyframes cover-sp-spin {
+  to {
+    transform: translateX(var(--sp-shift));
+  }
+}
+
+.cover__sp-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cover-sp-glow 4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-sp-glow {
+  to {
+    transform: scale(1.06);
+    opacity: 0.8;
+  }
+}
+
+.cover__sp-rays {
+  animation: cover-sp-rays 1.6s linear infinite;
+}
+
+@keyframes cover-sp-rays {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+/* 밀물·썰물: 바닷물이 달 쪽으로 부풀었다 가라앉았다 한다 */
+.cover__sp-tide {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cover-sp-tide 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-sp-tide {
+  from {
+    transform: scaleX(0.96);
+  }
+  to {
+    transform: scaleX(1.04);
+  }
+}
+
+.cover__sp-label.cover__sp-sunlabel {
+  fill: #8a3c00;
+  stroke: none;
+}
+
+/* ---- 앞서 다시 그린 표지 (home.css 에서 옮김) ---- */
+
+/* 태양계: 해가 천천히 숨 쉬고 별 몇 개가 반짝인다 */
+.cover.cover--solar {
+  background: radial-gradient(130% 120% at 0% 50%, #2a1e3e 0%, #0b1026 45%, #03050f 100%);
+}
+
+.cover__glow {
+  transform-origin: -30px 95px;
+  animation: cover-glow 4s ease-in-out infinite alternate;
+}
+
+@keyframes cover-glow {
+  to {
+    transform: scale(1.08);
+    opacity: 0.8;
+  }
+}

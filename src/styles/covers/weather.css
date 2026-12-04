@@ -1,0 +1,178 @@
+/* 「물과 공기, 열」 묶음 표지 전용 스타일. 공통 .cover 규칙은 home.css 에 있다 */
+
+/* 열의 이동: 불꽃이 일렁이고, 열이 손잡이 쪽으로 번지고, 달걀에서 김이 오른다 */
+.cover.cover--heat {
+  background: #10131f;
+}
+
+.cover__heat-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: cover-heat-flame 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes cover-heat-flame {
+  to {
+    transform: scale(0.92, 0.8);
+  }
+}
+
+.cover__heat-glow {
+  animation: cover-heat-glow 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes cover-heat-glow {
+  from {
+    opacity: 0.7;
+  }
+}
+
+.cover__heat-pulse {
+  opacity: 0;
+  animation: cover-heat-pulse 1.05s linear infinite;
+}
+
+@keyframes cover-heat-pulse {
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0;
+  }
+}
+
+.cover__heat-steam {
+  opacity: 0;
+  animation: cover-heat-steam 2.4s ease-out infinite;
+}
+
+@keyframes cover-heat-steam {
+  30% {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.cover__heat-label {
+  font-size: 13px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: #10131f;
+  stroke-width: 3px;
+}
+
+.cover__heat-label--hot {
+  fill: #ffb27a;
+}
+
+.cover__heat-label--cool {
+  fill: #b8e0ff;
+}
+
+/* 바닷가 바람: 공기가 도는 길을 따라 점선이 흐르고, 땅 위로 아지랑이가 솟는다 */
+.cover.cover--breeze {
+  background: #9fd0f6;
+}
+
+.cover__breeze-flow {
+  animation: cover-breeze-flow 1.4s linear infinite;
+}
+
+@keyframes cover-breeze-flow {
+  to {
+    stroke-dashoffset: -34;
+  }
+}
+
+.cover__breeze-rise {
+  opacity: 0;
+  animation: cover-breeze-rise 2.7s ease-out infinite;
+}
+
+@keyframes cover-breeze-rise {
+  30% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+
+.cover__breeze-palm {
+  transform-origin: 154px 98px;
+  animation: cover-breeze-palm 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-breeze-palm {
+  to {
+    transform: rotate(-5deg);
+  }
+}
+
+.cover__breeze-ripple {
+  animation: cover-breeze-ripple 3s ease-in-out infinite alternate;
+}
+
+@keyframes cover-breeze-ripple {
+  to {
+    transform: translateX(-6px);
+  }
+}
+
+.cover__breeze-label {
+  font-size: 13px;
+  font-weight: 800;
+  fill: #fff;
+  paint-order: stroke;
+  stroke: #1a5aa0;
+  stroke-width: 3px;
+}
+
+/* ---- 앞서 다시 그린 표지 (home.css 에서 옮김) ---- */
+
+/* 물의 상태 변화: 수증기 알갱이만 둥둥 떠다닌다 */
+.cover.cover--water {
+  background: linear-gradient(90deg, #10305e 0%, #1a2a54 50%, #4a2238 100%);
+}
+
+.cover.cover--water text {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.cover.cover--water .cover__temp {
+  fill: #ffc78a;
+  font-size: 10px;
+}
+
+.cover__jiggle {
+  animation: cover-jiggle 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes cover-jiggle {
+  to {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+
+.cover__steam {
+  animation: cover-steam 2.4s ease-in-out infinite alternate;
+}
+
+.cover__steam--1 {
+  animation-delay: -0.8s;
+}
+
+.cover__steam--2 {
+  animation-delay: -1.6s;
+}
+
+@keyframes cover-steam {
+  to {
+    transform: translate(10px, -14px);
+  }
+}
