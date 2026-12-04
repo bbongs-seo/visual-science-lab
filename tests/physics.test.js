@@ -12,7 +12,23 @@ import {
 } from "../src/shared/optics.js";
 import { createAirfoil } from "../src/shared/flow.js";
 import { breeze, conductStep, coastTemps, evaporationRate, ROOM, waterState } from "../src/shared/matter.js";
-import { depositHeight, erosionDepth, MOUTH, slopeAt, strataAt, volcanoStage } from "../src/shared/earth.js";
+import {
+  CRUST_DRAWN,
+  depositHeight,
+  depthAtDrawn,
+  drawnRadius,
+  EARTH_LAYERS,
+  EARTH_RADIUS_KM,
+  erosionDepth,
+  frontKm,
+  layerAt,
+  MOUTH,
+  slopeAt,
+  strataAt,
+  temperatureAt,
+  travelTime,
+  volcanoStage,
+} from "../src/shared/earth.js";
 import { FULL_STRING_CM, NOTES, stringLength } from "../src/shared/sound.js";
 
 describe("하늘과 노을", () => {
@@ -197,5 +213,53 @@ describe("흐르는 물과 땅", () => {
     expect(erosionDepth(-8, 1)).toBeGreaterThan(erosionDepth(5, 1) * 3);
     expect(depositHeight(MOUTH, 1)).toBeGreaterThan(depositHeight(-5, 1) * 100);
     expect(erosionDepth(-8, 0)).toBe(0);
+  });
+});
+
+describe("지구 속 네 층", () => {
+  it("깊이마다 맞는 층이 나오고, 경계에서 다음 층으로 넘어간다", () => {
+    expect(layerAt(0).id).toBe("crust");
+    expect(layerAt(35).id).toBe("mantle");
+    expect(layerAt(2899).id).toBe("mantle");
+    expect(layerAt(2900).id).toBe("outer");
+    expect(layerAt(5100).id).toBe("inner");
+    expect(layerAt(EARTH_RADIUS_KM).id).toBe("inner");
+    expect(EARTH_LAYERS.filter((l) => l.state === "액체").map((l) => l.id)).toEqual(["outer"]);
+  });
+
+  it("깊이 들어갈수록 뜨겁다", () => {
+    const depths = [0, 20, 35, 1000, 2900, 4000, 5100, EARTH_RADIUS_KM];
+    const temps = depths.map(temperatureAt);
+    temps.slice(1).forEach((t, i) => expect(t).toBeGreaterThanOrEqual(temps[i]));
+  });
+
+  it("화면 반지름: 겉은 1, 중심은 0, 지각만 부풀리고 서로 되돌릴 수 있다", () => {
+    expect(drawnRadius(0)).toBe(1);
+    expect(drawnRadius(EARTH_RADIUS_KM)).toBeCloseTo(0, 9);
+    expect(drawnRadius(35)).toBeCloseTo(1 - CRUST_DRAWN, 9);
+    // 외핵 경계는 실제 비율(약 0.55)과 거의 같다
+    expect(drawnRadius(2900)).toBeCloseTo((EARTH_RADIUS_KM - 2900) / EARTH_RADIUS_KM, 1);
+    for (const depth of [0, 10, 35, 800, 2900, 6000]) expect(depthAtDrawn(drawnRadius(depth))).toBeCloseTo(depth, 6);
+  });
+});
+
+describe("지진파 P파와 S파", () => {
+  it("P파가 S파보다 먼저 오고, 멀수록 도착 차이가 커진다", () => {
+    expect(travelTime("P", 100)).toBeLessThan(travelTime("S", 100));
+    const gap = (km) => travelTime("S", km) - travelTime("P", km);
+    expect(gap(300)).toBeGreaterThan(gap(100));
+  });
+
+  it("S파는 액체를 지나가지 못하고, P파는 액체에서 느려진다", () => {
+    const liquid = { from: 40, to: 60 };
+    expect(travelTime("S", 30, liquid)).toBeCloseTo(30 / 3.5, 9);
+    expect(travelTime("S", 80, liquid)).toBe(Infinity);
+    expect(travelTime("P", 80, liquid)).toBeGreaterThan(travelTime("P", 80));
+    expect(frontKm("S", 1000, liquid)).toBe(40);
+  });
+
+  it("frontKm 은 travelTime 을 되돌린다", () => {
+    const liquid = { from: 40, to: 60 };
+    for (const km of [10, 40, 50, 60, 90]) expect(frontKm("P", travelTime("P", km, liquid), liquid)).toBeCloseTo(km, 6);
   });
 });
