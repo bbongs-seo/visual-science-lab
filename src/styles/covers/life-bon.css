@@ -1,0 +1,114 @@
+/* bones 표지: 아래팔이 팔꿈치를 축으로 까딱이면 알통 근육이 부풀고, 당기는 쪽(어깨)으로 꺾쇠가 흐른다 */
+
+.cover.cover--bones {
+  background: #0a2636;
+}
+
+.cover__bon-forearm {
+  transform-box: view-box;
+  transform-origin: 214px 136px;
+  animation: cover-bon-flex 2.8s ease-in-out infinite;
+}
+
+@keyframes cover-bon-flex {
+  0%,
+  100% {
+    transform: rotate(5deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* 아래팔이 올라올수록(굽힐수록) 알통 근육이 짧고 굵어진다 */
+.cover__bon-biceps {
+  transform-box: view-box;
+  transform-origin: 128px 122px;
+  animation: cover-bon-bulge 2.8s ease-in-out infinite;
+}
+
+@keyframes cover-bon-bulge {
+  0%,
+  100% {
+    transform: scale(1, 0.94);
+  }
+  50% {
+    transform: scale(0.97, 1.06);
+  }
+}
+
+.cover__bon-warm {
+  animation: cover-bon-warm 2.8s ease-in-out infinite;
+}
+
+@keyframes cover-bon-warm {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 멈춘 화면에서도 꺾쇠 세 개가 고르게 보이도록 시작점을 나눠 두었다 */
+.cover__bon-pull {
+  opacity: 0;
+  animation: cover-bon-pull 1.8s linear infinite;
+}
+
+.cover__bon-pull:nth-child(5) {
+  transform: translateX(-26px);
+  opacity: 0.8;
+}
+
+.cover__bon-pull:nth-child(6) {
+  transform: translateX(-52px);
+  opacity: 0.55;
+}
+
+.cover__bon-pull:nth-child(4) {
+  opacity: 0.95;
+}
+
+@keyframes cover-bon-pull {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(-72px);
+    opacity: 0;
+  }
+}
+
+.cover__bon-joint {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cover-bon-joint 2.8s ease-in-out infinite;
+}
+
+@keyframes cover-bon-joint {
+  50% {
+    transform: scale(1.25);
+    opacity: 0.75;
+  }
+}
+
+.cover__bon-label {
+  fill: #ffe4ea;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: #1a0716;
+  stroke-width: 3px;
+}
+
+.cover__bon-label--joint {
+  fill: #d4fbff;
+  stroke: #04222e;
+}

@@ -1,0 +1,86 @@
+/* digest 표지: 밥 한 입이 식도를 따라 꿀꺽 내려가고, 위가 천천히 주무르며 속의 죽이 빙글빙글 돈다 */
+
+.cover.cover--digest {
+  background: #123139;
+}
+
+/* 멈춘 화면(애니메이션 없음)에서는 식도 가운데에 머문다 */
+.cover__dig-bolus {
+  animation: cover-dig-swallow 3.6s ease-in-out infinite;
+}
+
+@keyframes cover-dig-swallow {
+  0% {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  72% {
+    transform: translateY(24px);
+    opacity: 1;
+  }
+  86%,
+  100% {
+    transform: translateY(34px);
+    opacity: 0;
+  }
+}
+
+.cover__dig-churn {
+  transform-box: fill-box;
+  transform-origin: 55% 60%;
+  animation: cover-dig-churn 3.6s ease-in-out infinite;
+}
+
+@keyframes cover-dig-churn {
+  40% {
+    transform: scale(1.025, 0.985) rotate(-0.8deg);
+  }
+  75% {
+    transform: scale(0.99, 1.02) rotate(0.6deg);
+  }
+}
+
+.cover__dig-swirl {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cover-dig-swirl 9s linear infinite;
+}
+
+@keyframes cover-dig-swirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cover__dig-halo {
+  animation: cover-dig-halo 3.6s ease-in-out infinite;
+}
+
+@keyframes cover-dig-halo {
+  50% {
+    opacity: 0.75;
+  }
+}
+
+.cover__dig-spark {
+  animation: cover-dig-spark 2.8s ease-in-out infinite;
+}
+
+@keyframes cover-dig-spark {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.cover__dig-label {
+  fill: #fff1e0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: #08181e;
+  stroke-width: 3px;
+}

@@ -5,5 +5,9 @@ import { dino } from "./life-dino.js";
 import { sprout } from "./life-spr.js";
 import { heart } from "./life-hrt.js";
 import { abyss } from "./life-aby.js";
+import { bones } from "./life-bon.js";
+import { digest } from "./life-dig.js";
+import { eye } from "./life-eye.js";
+import { reflex } from "./life-rfx.js";
 
-export const covers = { dino, sprout, heart, abyss };
+export const covers = { dino, sprout, heart, abyss, bones, digest, eye, reflex };
