@@ -1,33 +1,71 @@
-/* 오프라인 캐시(서비스 워커). 새 버전이 배포되면 바로 바꾸거나, 레슨 중이면 알림을 띄우고 앱을 벗어날 때 바꾼다 */
-
-import { registerSW } from "virtual:pwa-register";
-import { showToast } from "../shared/toast.js";
-import { parseHash } from "./router.js";
+import { onRouteChange } from "./router.js";
 
 export function setupPwa() {
-  if (!("serviceWorker" in navigator)) return;
-  let waiting = false;
-  const updateSW = registerSW({
-    onNeedRefresh() {
-      // 레슨 밖(홈·묶음)이거나 화면이 안 보일 때는 잃을 게 없으니 바로 새 버전으로 다시 불러온다
-      if (document.hidden || parseHash(window.location.hash).name !== "lesson") {
-        updateSW(true);
-        return;
-      }
-      waiting = true;
-      showToast("새로운 탐험 내용이 도착했어요.", {
-        action: "새로 고침",
-        onAction: () => updateSW(true),
-        duration: 0,
-      });
-    },
-    onRegisteredSW(_url, registration) {
-      if (!registration) return;
-      // 설치한 앱은 백그라운드에서 돌아올 때 페이지를 다시 읽지 않아 새 버전을 못 본다: 돌아올 때마다 확인한다
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) registration.update().catch(() => {});
-        else if (waiting) updateSW(true);
-      });
-    },
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+
+  const workers = navigator.serviceWorker;
+  const notice = document.querySelector(".update-notice");
+  const message = notice.querySelector("[role=status]");
+  const button = notice.querySelector("button");
+  let registration;
+  let controller = workers.controller;
+  let inLesson = false;
+  let applying = false;
+  let activated = false;
+
+  function applyUpdate() {
+    if (activated) {
+      window.location.reload();
+    } else if (registration?.waiting && !applying) {
+      applying = true;
+      registration.waiting.postMessage({ type: "SKIP_WAITING" });
+    }
+  }
+
+  function showUpdate() {
+    notice.hidden = !activated && !registration?.waiting && !applying;
+    if (notice.hidden) return;
+    if (!inLesson && !document.hidden) applyUpdate();
+    message.textContent = applying ? "새 버전을 적용하고 있어요…" : "새 탐험 내용이 준비됐어요.";
+    button.disabled = applying;
+  }
+
+  function checkForUpdate() {
+    if (document.hidden) return;
+    showUpdate();
+    registration?.update().catch(() => {}); // 오프라인이면 다음에 다시 확인한다.
+  }
+
+  function watchInstall() {
+    registration.installing?.addEventListener("statechange", showUpdate);
+  }
+
+  button.addEventListener("click", () => {
+    applyUpdate();
+    showUpdate();
   });
+  onRouteChange((route) => {
+    inLesson = route.name === "lesson";
+    showUpdate();
+  });
+  workers.addEventListener("controllerchange", () => {
+    const previous = controller;
+    controller = workers.controller;
+    if (!controller || controller === previous || (!previous && !applying)) return;
+    activated = true;
+    if (applying) window.location.reload();
+    else showUpdate();
+  });
+  document.addEventListener("visibilitychange", checkForUpdate);
+  window.addEventListener("online", checkForUpdate);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) checkForUpdate();
+  });
+
+  workers.register("./sw.js", { updateViaCache: "none" }).then((result) => {
+    registration = result;
+    registration.addEventListener("updatefound", watchInstall);
+    watchInstall();
+    showUpdate();
+  }).catch((error) => console.warn("오프라인 탐험을 준비하지 못했어요.", error));
 }

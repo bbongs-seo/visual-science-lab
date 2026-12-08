@@ -674,7 +674,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
       camera.aspect = width / height;
       // 정보판이 덮지 않는 빈자리 가운데에 장면을 둔다: 넓은 화면은 정보판 왼쪽, 좁은 화면은 정보판 아래
       const freeW = narrow ? width : width - hudWidth - 28;
-      const freeH = narrow ? Math.max(height * 0.45, height - hud.offsetHeight - 24) : height;
+      const freeH = narrow ? Math.max(height * 0.45, height - hud.offsetTop - hud.offsetHeight - 14) : height;
       camera.setViewOffset(width, height, (width - freeW) / 2, -(height - freeH) / 2, width, height);
       camera.updateProjectionMatrix();
       const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

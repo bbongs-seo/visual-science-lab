@@ -614,6 +614,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
     <span style="height:8px;border-radius:4px;background:rgba(255,255,255,0.12);overflow:hidden"><i class="${cls}" style="display:block;height:100%;width:0;background:${color};border-radius:4px;transition:width 0.4s ease"></i></span>
     <b class="${cls}-text" style="font-weight:700;min-width:3.3em;text-align:right">—</b>`;
   hud.innerHTML = `
+    <h2 class="hud__value">반응 속도 실험판</h2>
     <p class="hud__place">반응에 걸리는 시간 (어림값)</p>
     <div class="rfx-bars" style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 6px;align-items:center;margin:6px 0 2px;font-size:12.5px;color:var(--ink-soft)">
       ${bar("🔥", "척수 반사", "#ffa23a", "rfx-bar-reflex")}
@@ -632,7 +633,6 @@ export function createScene({ canvas, overlay, complete, signal }) {
   const stepText = $(".rfx-step");
   const pad = $(".rfx-pad");
   const result = $(".rfx-result");
-  const bars = $(".rfx-bars");
   const setBar = (cls, seconds) => {
     $(`.${cls}`).style.width = `${Math.min(100, (seconds / BAR_MAX) * 100).toFixed(0)}%`;
     $(`.${cls}-text`).textContent = secondsText(seconds);
@@ -740,7 +740,6 @@ export function createScene({ canvas, overlay, complete, signal }) {
   let blinkClock = 0;
   let shownStep = "";
   let shownBubble = "";
-  let roomyShown = null;
 
   /** 신호가 달리는 동안 정보판에 쓰는 지금 단계 */
   function describe(kind, t) {
@@ -896,13 +895,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
       controls.update();
 
       /* ---- 정보판 ---- */
-      const roomy = size.width > 560; // 좁은 화면에서는 막대를 숨겨 장면을 덜 가린다
-      if (roomy !== roomyShown) {
-        roomyShown = roomy;
-        hud.style.width = roomy ? "246px" : "184px";
-        bars.style.display = roomy ? "grid" : "none";
-        $(".hud__place").textContent = roomy ? "반응에 걸리는 시간 (어림값)" : "신경 신호 달리기";
-      }
+      const roomy = size.width > 560;
       let stepLine = `막대: 실제보다 ${slow}배 느리게 보여 줘요`;
       if (demo?.phase === "reach") stepLine = step;
       else if (demo?.phase === "signal") stepLine = `⏱ ${secondsText(demo.t)} · ${step}`;

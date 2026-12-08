@@ -256,6 +256,32 @@ a {
   text-align: center;
 }
 
+.update-notice {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px var(--gutter);
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.update-notice .btn {
+  flex: none;
+  padding: 6px 12px;
+  font-size: inherit;
+}
+
+.update-notice .btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .route-status p {
   margin: 0;
 }

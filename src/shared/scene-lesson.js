@@ -15,6 +15,7 @@
    - slider.pause = false 면 막대를 움직여도 멈추지 않는다 (장면은 늘 state.slider 를 읽기만 한다).
    - slider.fixedValue = true 면 글자 칸 너비를 고정해 글자 수가 바뀌어도 막대 길이가 그대로다.
      칸에 다 들어가지 않는 긴 글자만 작게 줄인다. format 이 "\n" 을 넣으면 두 줄로 보인다.
+   content.hud 에는 모바일 정보 버튼 이름(label), 초기 접힘(collapsed), 무대 밖 실험판(layout: "lab")을 지정할 수 있다.
    content.speedLabel 이 없으면 속도 버튼을 그리지 않고, content.loading 으로 불러오는 중 문구를 바꾼다. */
 
 import * as THREE from "three";
@@ -44,20 +45,22 @@ function template(entry, content, progress) {
       <p class="star-chip" aria-label="이 탐험에서 모은 별"><span aria-hidden="true">★</span> <b data-stars></b><span class="star-chip__max">/${content.missions.length + content.quiz.length}</span></p>
     </header>
 
-    <section class="stage" aria-label="${content.stageLabel}">
-      <div class="stage__overlay"></div>
-      <p class="stage__badge">${content.badge}</p>
-      <button class="stage__reset" type="button" data-act="reset-view" hidden>📷 카메라 초기화</button>
-      <p class="caption" aria-live="polite" hidden></p>
-      <div class="body-info" hidden>
-        <h2 class="body-info__title"></h2>
-        <p class="body-info__text"></p>
-        <button class="body-info__close" type="button" aria-label="설명 닫기">×</button>
-      </div>
-      <p class="stage__hint">${content.hint}</p>
-      <div class="stage__loading" aria-hidden="true"><span class="spinner"></span>${content.loading || "우주로 날아가는 중…"}</div>
-      <p class="stage__fallback">이 기기에서는 3D 화면을 열 수 없어요. 아래 설명과 퀴즈로 탐험을 이어 가요!</p>
-    </section>
+    <div class="lesson-visual">
+      <section class="stage" aria-label="${content.stageLabel}">
+        <div class="stage__overlay"></div>
+        <p class="stage__badge">${content.badge}</p>
+        <button class="stage__reset" type="button" data-act="reset-view" hidden>📷 카메라 초기화</button>
+        <p class="caption" aria-live="polite" hidden></p>
+        <div class="body-info" hidden>
+          <h2 class="body-info__title"></h2>
+          <p class="body-info__text"></p>
+          <button class="body-info__close" type="button" aria-label="설명 닫기">×</button>
+        </div>
+        <p class="stage__hint">${content.hint}</p>
+        <div class="stage__loading" aria-hidden="true"><span class="spinner"></span>${content.loading || "우주로 날아가는 중…"}</div>
+        <p class="stage__fallback">이 기기에서는 3D 화면을 열 수 없어요. 아래 설명과 퀴즈로 탐험을 이어 가요!</p>
+      </section>
+    </div>
 
     <div class="controls">
       <button class="btn btn--primary" type="button" data-act="pause" aria-pressed="false">⏸ 잠깐 멈추기</button>
@@ -176,6 +179,36 @@ function setupPicking({ canvas, camera, targets, info, onPick, signal }) {
   return show;
 }
 
+function setupStageHud(overlay, visual, options, signal) {
+  const panel = overlay.querySelector(":scope > .hud");
+  if (!panel) return;
+
+  if (options?.layout === "lab") {
+    visual.classList.add("lesson-visual--lab");
+    panel.setAttribute("role", "region");
+    panel.setAttribute("aria-label", options.label);
+    visual.append(panel);
+    return;
+  }
+
+  const toggle = document.createElement("button");
+  toggle.className = "stage__hud-toggle";
+  toggle.type = "button";
+  toggle.textContent = options?.label ?? "정보";
+  panel.id = "lesson-hud";
+  panel.classList.add("stage__hud-panel");
+  toggle.setAttribute("aria-controls", panel.id);
+  function setExpanded(expanded) {
+    toggle.setAttribute("aria-expanded", String(expanded));
+    overlay.classList.toggle("is-hud-collapsed", !expanded);
+  }
+  setExpanded(!options?.collapsed);
+  toggle.addEventListener("click", () => {
+    setExpanded(toggle.getAttribute("aria-expanded") !== "true");
+  }, { signal });
+  overlay.prepend(toggle);
+}
+
 /** 글자가 칸보다 넓으면 칸에 들어갈 만큼만 글자 크기를 줄인다 (한 줄로 두는 글자에 쓴다) */
 function shrinkToFit(el) {
   el.style.fontSize = "";
@@ -268,15 +301,17 @@ export function createSceneLesson({ content, createScene }) {
       if (renderer) {
         const canvas = renderer.domElement;
         stage.prepend(canvas);
+        const overlay = $(".stage__overlay");
         let showBody = null;
         view = createScene({
           canvas,
-          overlay: $(".stage__overlay"),
+          overlay,
           complete,
           signal,
           pick: (body) => showBody(body),
           pause: () => setPaused(true), // 아래에서 정의된다: 아이가 누른 뒤에야 불린다
         });
+        setupStageHud(overlay, $(".lesson-visual"), content.hud, signal);
 
         showBody = setupPicking({
           canvas,

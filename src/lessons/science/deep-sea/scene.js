@@ -914,7 +914,7 @@ function createSeafloor() {
 
 /* ---------------- 장면 ---------------- */
 
-export function createScene({ canvas, overlay, complete }) {
+export function createScene({ canvas, overlay, complete, signal }) {
   const scene = new THREE.Scene();
   useStudioLight(scene, 0.45);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
@@ -1104,6 +1104,9 @@ export function createScene({ canvas, overlay, complete }) {
   const swatchRects = [...hud.querySelectorAll(".aby-sw")];
   let shownDepth = -1;
   let hudBox = null; // 정보판 자리. 글이나 화면 크기가 바뀔 때만 다시 잰다 (매 프레임 재면 화면 배치를 계속 다시 한다)
+  const hudObserver = new ResizeObserver(() => { hudBox = null; });
+  hudObserver.observe(hud);
+  signal.addEventListener("abort", () => hudObserver.disconnect(), { once: true });
 
   /* ---- 움직임 ---- */
   let s = 0; // 지금 잠수정 깊이 (막대 눈금)
@@ -1137,7 +1140,8 @@ export function createScene({ canvas, overlay, complete }) {
       el.style.transform = `translate(${x.toFixed(1)}px, ${label.y.toFixed(1)}px) translate(-50%, -50%)`;
     }
     hudBox ??= { left: hud.offsetLeft, top: hud.offsetTop, bottom: hud.offsetTop + hud.offsetHeight };
-    const underHud = x + half > hudBox.left && label.y + halfH > hudBox.top && label.y - halfH < hudBox.bottom;
+    const underHud = hudBox.bottom > hudBox.top && x + half > hudBox.left
+      && label.y + halfH > hudBox.top && label.y - halfH < hudBox.bottom;
     if (underHud) el.classList.remove("is-visible");
   }
 

@@ -32,10 +32,29 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // 앱 화면과 지구·달 사진은 미리 저장해 두고, 글꼴 조각(약 90개)은 쓰는 글자만 그때그때 저장한다
-        globPatterns: ["**/*.{js,css,html,webp,png,svg}"],
-        globIgnores: ["og-image.png"],
+        clientsClaim: true,
+        // 첫 설치에는 홈만 저장하고, 레슨과 사진은 실제로 열 때 저장한다.
+        globPatterns: ["index.html", "assets/index-*.{js,css}"],
         runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && url.href.startsWith(new URL("assets/", self.registration.scope).href)
+              && /\.(?:js|css)$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "vsl-lesson-assets",
+              expiration: { maxEntries: 150, purgeOnQuotaError: true },
+            },
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && url.href.startsWith(new URL("textures/", self.registration.scope).href),
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "vsl-textures",
+              expiration: { maxEntries: 12, purgeOnQuotaError: true },
+            },
+          },
           {
             urlPattern: ({ request }) => request.destination === "font",
             handler: "CacheFirst",

@@ -320,6 +320,10 @@
 }
 
 /* 무대 오른쪽 위 정보판 */
+.stage__hud-toggle {
+  display: none;
+}
+
 .hud {
   position: absolute;
   top: 14px;
@@ -333,6 +337,33 @@
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.9);
   transition: border-color 0.5s ease;
+}
+
+.lesson-visual--lab {
+  display: grid;
+  gap: 12px;
+}
+
+.lesson-visual--lab > .hud {
+  position: static;
+  width: auto;
+  padding: 14px;
+  background: var(--surface-strong);
+}
+
+.lesson-visual--lab .hud__value {
+  margin: 0 0 6px;
+}
+
+.lesson-visual--lab .rfx-pad {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  .lesson-visual--lab {
+    grid-template-columns: minmax(0, 1fr) minmax(236px, 28%);
+    align-items: start;
+  }
 }
 
 .hud p {
@@ -962,10 +993,54 @@
     font-size: 13px;
   }
 
+  .stage__hud-toggle {
+    position: absolute;
+    top: 5px;
+    right: 8px;
+    z-index: 1;
+    display: flex;
+    min-width: 44px;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(8, 14, 40, 0.88);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .stage__hud-toggle::after {
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    content: "";
+  }
+
+  .stage__hud-toggle[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  .is-hud-collapsed > .stage__hud-panel {
+    display: none;
+  }
+
   .hud {
     top: 10px;
     right: 10px;
     padding: 9px 11px;
+  }
+
+  .stage__hud-panel {
+    top: 44px;
+    max-width: calc(100% - 20px);
   }
 
   .hud--clock {

@@ -48,7 +48,9 @@ export function startApp(root) {
       console.error(error);
       root.innerHTML = `
         <div class="route-status">
-          <p>탐험을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
+          <p>${navigator.onLine
+            ? "탐험을 불러오지 못했어요. 다시 시도해 주세요."
+            : "저장된 탐험을 열지 못했어요. 인터넷에 연결해 레슨을 열어 주세요."}</p>
           <button type="button" class="btn btn--primary" data-retry>다시 시도</button>
           <a class="btn btn--ghost" href="#/">목록으로</a>
         </div>`;
