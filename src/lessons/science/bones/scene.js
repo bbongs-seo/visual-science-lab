@@ -14,7 +14,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 /* ---------------- 눌렀을 때 설명 ---------------- */
 
 const BODIES = {
-  humerus: { id: "bone", title: "🦴 위팔뼈", text: "어깨에서 팔꿈치까지 이어진 길고 단단한 뼈예요. 뼈는 몸의 틀을 잡아 주고, 근육이 붙어 당길 수 있는 막대가 되어 줘요. 뼈 자체는 휘지 않아서, 팔이 굽혀지는 곳은 뼈와 뼈가 만나는 관절이에요." },
+  humerus: { id: "bone", title: "🦴 위팔뼈", text: "어깨에서 팔꿈치까지 이어진 길고 단단한 뼈예요. 뼈는 몸의 틀을 잡아 주고, 근육이 당기면 막대처럼 움직여요. 뼈 자체는 휘지 않아서, 팔이 굽혀지는 곳은 뼈와 뼈가 만나는 관절이에요." },
   forearm: { id: "bone", title: "🦴 아래팔뼈 (노뼈·자뼈)", text: "팔꿈치에서 손목까지는 뼈 두 개가 나란히 있어요. 엄지 쪽이 노뼈, 새끼손가락 쪽이 자뼈예요. 두 뼈가 서로 엇갈리며 돌 수 있어서 손바닥을 위로도, 아래로도 뒤집을 수 있어요." },
   hand: { id: "bone", title: "✋ 손뼈", text: "손 하나에 뼈가 27개나 있어요! 발 하나에는 26개가 있어서, 두 손과 두 발을 합치면 106개로 몸 전체 뼈 206개의 절반이 넘어요. 작은 뼈가 많아서 손가락을 섬세하게 움직일 수 있어요." },
   scapula: { id: "bone", title: "🦴 어깨뼈", text: "등 위쪽에 있는 넓적한 뼈예요. 위팔뼈의 둥근 머리가 어깨뼈의 오목한 자리에 끼워져 어깨 관절을 이루고, 알통 근육의 위쪽 끝이 여기에 붙어 있어요." },
@@ -220,10 +220,10 @@ export function createScene({ canvas, overlay, complete, signal }) {
     direction: new THREE.Vector3(0.32, 0.1, 1).normalize(),
     wideTargetX: 1.5,
     narrowTargetX: 1.25,
-    wideDistance: 14,
-    narrowDistance: 14.5,
-    targetY: 0.3,
-    narrowTargetY: 0.75, // 좁은 화면에서는 팔을 위쪽 정보판 아래로 내린다
+    wideDistance: 17,
+    narrowDistance: 17,
+    targetY: -0.3,
+    narrowTargetY: 0.2, // 좁은 화면에서는 팔을 위쪽 정보판 아래로 내린다
   };
 
   scene.add(new THREE.HemisphereLight(0xfff8f0, 0xb8a6c8, 0.8));
@@ -495,7 +495,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
     <p class="hud__value"></p>
     <p class="hud__sub"></p>
     <div class="hud__actions" style="flex-wrap:wrap;margin-bottom:0">
-      <button type="button" class="hud__btn" data-act="ball" aria-pressed="false" aria-label="공 쥐기" style="${btn}">⚾ 공</button>
+      <button type="button" class="hud__btn" data-act="ball" aria-pressed="false" aria-label="공 쥐기" style="${btn}">🎾 공</button>
       <button type="button" class="hud__btn" data-act="cast" aria-pressed="false" aria-label="깁스 하기" style="${btn}">🩹 깁스</button>
       <button type="button" class="hud__btn" data-act="skin" aria-pressed="false" aria-label="피부 덮기" style="${btn}">🖐️ 피부</button>
     </div>`;
@@ -599,7 +599,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
     P[3].set(0.02, 0, 0);
     setPoint(P[4], onForearm([0.03, -1.0], angle), 0);
     setPoint(P[5], onForearm([0.02, -1.9], angle), 0);
-    setPoint(P[6], onForearm([0, -FOREARM - 0.05], angle), 0);
+    setPoint(P[6], onForearm([0, -FOREARM - 0.3], angle), 0);
     const bulge = 0.06 + 0.9 * (muscles[0].thick - 1); // 알통 근육이 굵어진 만큼 위팔 앞쪽이 솟는다
     skinTube.update(skinCurve, (i, s, total, c) => {
       const t = i / 55;
@@ -633,12 +633,12 @@ export function createScene({ canvas, overlay, complete, signal }) {
       }
       if (castOn) {
         trying = state.slider - castAngle;
-        if (Math.abs(trying) > 4) complete("cast");
-        state.slider += (castAngle - state.slider) * Math.min(1, t * 10);
+        if (Math.abs(trying) > 1.5) complete("cast"); // 화살표 키로 1°씩 밀어도 이룰 수 있게
+        state.slider += (castAngle - state.slider) * Math.min(1, dt * 10);
       }
       const target = castOn ? castAngle : state.slider;
       const before = angle;
-      angle += (target - angle) * Math.min(1, t * 5);
+      angle += (target - angle) * (state.paused ? 1 : Math.min(1, t * 5)); // 멈춰 있으면 막대 각도로 바로 간다
       if (Math.abs(target - angle) < 0.05) angle = target;
       const speed = t > 0 ? (angle - before) / t : 0; // °/초, + 면 굽히는 중
 
@@ -646,7 +646,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
       const ratio = pullRatio(angle);
       const hold = holding ? ratio / 7 : 0.12 * Math.sin(angle * RAD);
       const wantB = Math.max(Math.min(1, speed / 50), hold * 0.8, trying > 4 ? 1 : 0);
-      const wantT = Math.max(Math.min(1, -speed / 50), trying < -4 ? 1 : 0);
+      const wantT = Math.max(holding ? 0 : Math.min(1, -speed / 50), trying < -4 ? 1 : 0); // 공을 내릴 때는 무게가 팔을 펴고 알통 근육이 버틴다
       const [biceps, triceps] = muscles;
       biceps.act += (wantB - biceps.act) * Math.min(1, dt * 6);
       triceps.act += (wantT - triceps.act) * Math.min(1, dt * 6);
@@ -659,7 +659,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
       const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 160);
       for (const m of muscles) {
         m.material.emissiveIntensity = 0.55 * m.act;
-        m.arrow.material.opacity = m.act > 0.3 ? Math.min(1, (m.act - 0.3) * 2.5) : 0;
+        m.arrow.material.opacity = !skinSolid && m.act > 0.3 ? Math.min(1, (m.act - 0.3) * 2.5) : 0;
         m.arrow.scale.setScalar(0.9 + 0.2 * pulse * m.act);
       }
 
@@ -684,14 +684,14 @@ export function createScene({ canvas, overlay, complete, signal }) {
       const effort = Math.round(ratio);
       const sub = holding
         ? effort === 0
-          ? "공 무게를 뼈가 받쳐요"
+          ? "팔을 펴면 알통 근육이 거의 쉬어요"
           : roomy
             ? `알통 근육이 당기는 힘: 공 무게의 약 ${effort}배`
-            : `당기는 힘: 공 무게 × 약 ${effort}`
+            : `당기는 힘: 공 무게의 약 ${effort}배`
         : castOn
           ? "🩹 깁스가 팔꿈치를 감쌌어요"
           : roomy
-            ? "⚾ 공을 쥐면 근육이 얼마나 힘든지 보여요"
+            ? "🎾 공을 쥐면 근육이 얼마나 힘든지 보여요"
             : "";
       const key = `${shownAngle}|${doing}|${sub}|${roomy}`;
       if (key !== shown) {
@@ -716,7 +716,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
         if (muscleText[name] !== text) labels[name].el.textContent = muscleText[name] = text;
         // 좁은 화면에서는 오른쪽 위 정보판에 가리지 않게 알통 근육 이름표를 아래로 내린다
         m.curve.getPoint(name === "biceps" && !roomy ? 0.62 : 0.36, anchor);
-        anchor.x += name === "biceps" ? 0.95 : roomy ? -1.0 : -0.8;
+        anchor.x += name === "biceps" ? 0.95 : roomy ? -1.0 : -0.65;
         anchor.y += name === "biceps" ? (roomy ? 0.45 : -0.1) : 0.2;
         labels[name].place(anchor, camera, width, height, show && (inside || name === "biceps"));
       }

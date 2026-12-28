@@ -101,7 +101,7 @@ export const reflex = () => `
 
       <!-- 뇌가 늦게 알아챈다 -->
       <g class="cover__rfx-ouch">
-        <path d="M 40 22 h 30 a 8 8 0 0 1 8 8 v 4 a 8 8 0 0 1 -8 8 h -16 l -6 6 l 0 -6 h -8 a 8 8 0 0 1 -8 -8 v -4 a 8 8 0 0 1 8 -8 Z" fill="#fff" opacity="0.95"/>
+        <path d="M 40 22 h 30 a 8 8 0 0 1 8 8 v 4 l 4 11 l -12 -3 h -30 a 8 8 0 0 1 -8 -8 v -4 a 8 8 0 0 1 8 -8 Z" fill="#fff" opacity="0.95"/>
         <text class="cover__rfx-ouch-text" x="55" y="37" text-anchor="middle">앗!</text>
       </g>
 

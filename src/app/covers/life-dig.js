@@ -109,6 +109,6 @@ export const digest = () => `
       <!-- 흡수되는 영양소 반짝임 -->
       ${digSpark(92, 160, 2.6, 0)}${digSpark(258, 172, 2.2, 0.8)}${digSpark(300, 150, 1.8, 1.6)}${digSpark(60, 140, 1.6, 2.2)}${digSpark(312, 118, 1.5, 1.1)}
 
-      <text class="cover__dig-label" x="334" y="44" text-anchor="end">꿀꺽! 긴 여행 시작</text>
+      <text class="cover__dig-label" x="334" y="44" text-anchor="end">꿀꺽! 출발</text>
     </svg>
   </div>`;

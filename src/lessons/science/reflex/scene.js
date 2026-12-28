@@ -51,7 +51,8 @@ const FEEL_TIME = pathTime(FEEL);
 const CONSCIOUS_TIME = pathTime(CONSCIOUS);
 const BAR_MAX = 0.5; // 정보판 막대 끝 = 0.5초
 const MISS_AFTER = 2; // 초록이 된 뒤 이만큼(초) 지나도 안 누르면 놓친 것으로 본다
-const LABEL_SHIFT = { sensory: new THREE.Vector3(-0.62, -0.12, 0.3), motor: new THREE.Vector3(0.55, 0.35, 0) };
+const MOTOR_LABEL_SHIFT = new THREE.Vector3(0.55, 0.35, 0);
+const SENSORY_LABEL_AT = new THREE.Vector3(1.15, 1.2, 1.0); // 탁자 앞: 손과 버튼을 가리지 않는 자리
 
 const BODIES = {
   brain: { id: "brain", title: "뇌", text: "눈·피부에서 온 신호를 알아차리고 판단해서 명령을 내려요. '뜨겁다'는 느낌도 신호가 뇌에 닿아야 생겨요." },
@@ -140,7 +141,7 @@ const line = (a, b) => new THREE.LineCurve3(a, b);
 const curve = (...points) => new THREE.CatmullRomCurve3(points, false, "centripetal");
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-export function createScene({ canvas, overlay, complete, signal }) {
+export function createScene({ canvas, overlay, complete, signal, resume }) {
   const scene = new THREE.Scene();
   useStudioLight(scene, 0.55);
   scene.add(createSkyDome({ top: 0x141838, horizon: 0x343a7c, bottom: 0x191c40, exponent: 0.7 }));
@@ -151,9 +152,9 @@ export function createScene({ canvas, overlay, complete, signal }) {
     wideTargetX: 1.6,
     narrowTargetX: 1.1,
     wideDistance: 7.9,
-    narrowDistance: 14,
+    narrowDistance: 12.4,
     targetY: 2.3,
-    narrowTargetY: 2.75, // 좁은 화면에서는 위쪽 정보판 아래로 친구가 내려오게
+    narrowTargetY: 2.2,
   };
 
   scene.add(new THREE.HemisphereLight(0xdfe4ff, 0x3a2f5a, 0.9));
@@ -606,6 +607,13 @@ export function createScene({ canvas, overlay, complete, signal }) {
     motor: createLabel(overlay, "운동 신경", "air"),
     bubble: createLabel(overlay, "", "pin"),
   };
+  const sensoryLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([SENSORY_LABEL_AT, SENSORY_LABEL_AT]),
+    new THREE.LineBasicMaterial({ color: SENSORY_COLOR, transparent: true, opacity: 0.8, depthTest: false })
+  );
+  sensoryLine.renderOrder = 10;
+  sensoryLine.frustumCulled = false;
+  scene.add(sensoryLine);
 
   const hud = document.createElement("div");
   hud.className = "hud hud--sky";
@@ -615,16 +623,16 @@ export function createScene({ canvas, overlay, complete, signal }) {
     <b class="${cls}-text" style="font-weight:700;min-width:3.3em;text-align:right">—</b>`;
   hud.innerHTML = `
     <h2 class="hud__value">반응 속도 실험판</h2>
+    <div class="hud__actions" style="margin:6px 0">
+      <button type="button" class="hud__btn" data-act="reflex" style="min-height:42px;padding:4px 2px;font-size:14px;white-space:nowrap">🔥 뜨거운 컵</button>
+      <button type="button" class="hud__btn" data-act="conscious" style="min-height:42px;padding:4px 2px;font-size:14px;white-space:nowrap">💡 보고 누르기</button>
+    </div>
+    <p class="hud__sub rfx-step" style="min-height:2.7em;line-height:1.35"></p>
     <p class="hud__place">반응에 걸리는 시간 (어림값)</p>
     <div class="rfx-bars" style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 6px;align-items:center;margin:6px 0 2px;font-size:12.5px;color:var(--ink-soft)">
       ${bar("🔥", "척수 반사", "#ffa23a", "rfx-bar-reflex")}
       ${bar("💡", "보고 누르기", "#3ad8ff", "rfx-bar-conscious")}
       ${bar("🙋", "내 기록", "#ff6fcf", "rfx-bar-me")}
-    </div>
-    <p class="hud__sub rfx-step" style="min-height:2.7em;line-height:1.35"></p>
-    <div class="hud__actions" style="margin:6px 0">
-      <button type="button" class="hud__btn" data-act="reflex" style="min-height:42px;padding:4px 2px;font-size:14px;white-space:nowrap">🔥 뜨거운 컵</button>
-      <button type="button" class="hud__btn" data-act="conscious" style="min-height:42px;padding:4px 2px;font-size:14px;white-space:nowrap">💡 신호 보기</button>
     </div>
     <button type="button" class="hud__btn rfx-pad" style="display:block;width:100%;min-height:60px;line-height:1.25;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background-color 0.08s, border-color 0.08s"></button>
     <p class="hud__sub rfx-result" style="margin-top:6px !important;line-height:1.35"></p>`;
@@ -648,7 +656,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
     early: ["#b8600e", "#ffc27a", "#ffffff"],
     result: ["rgba(8, 44, 70, 0.92)", "#7fd8ff", "#e6f7ff"],
   };
-  const game = { state: "idle", goAt: null, timer: 0, times: [] };
+  const game = { state: "idle", goAt: null, shownAt: 0, timer: 0, times: [] };
   const small = (text) => `<small style="display:block;font-size:12px;opacity:0.9">${text}</small>`;
   function setPad(state, html) {
     game.state = state;
@@ -672,6 +680,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
   function press() {
     const now = performance.now();
     if (game.state === "early") return; // '너무 빨라요' 안내를 읽는 동안은 무시한다
+    if (game.state === "result" && now - game.shownAt < 700) return; // 두 번 톡톡 눌러도 방금 나온 기록이 지워지지 않게
     if (game.state === "idle" || game.state === "result") {
       if (game.times.length >= 3) game.times = [];
       result.textContent = "";
@@ -686,11 +695,13 @@ export function createScene({ canvas, overlay, complete, signal }) {
       game.timer = window.setTimeout(arm, 1300);
       return;
     }
+    game.shownAt = now;
     game.times.push(judged.seconds);
     setBar("rfx-bar-me", judged.seconds);
     const n = game.times.length;
     if (n >= 3) {
       const { average, best } = summarize(game.times);
+      setBar("rfx-bar-me", average);
       setPad("result", `평균 ${secondsText(average)}${small("다시 재려면 누르세요")}`);
       result.textContent = `가장 빠른 기록 ${secondsText(best)} · 척수 반사의 약 ${timesSlower(average)}배예요. 뇌가 보고 판단하느라 걸리는 시간이에요.`;
       complete("measure");
@@ -724,6 +735,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
   /* ---- 신호 보여 주기 ---- */
   let demo = null; // { kind, phase, clock(실제 초), t(신호 시간, 초), from }
   const startDemo = (kind) => {
+    resume(); // 멈춘 채로 누르면 신호가 출발하지 않는다
     handFrom.copy(handAt);
     const start = kind === "reflex" ? POSE.touch : POSE.rest;
     demo = { kind, phase: "reach", clock: 0, t: 0, reach: Math.min(1, handFrom.distanceTo(start) * 1.4), start, felt: false };
@@ -906,11 +918,14 @@ export function createScene({ canvas, overlay, complete, signal }) {
       const { width, height } = size;
       const show = !isZoomedOut(controls, 1.4);
       labels.brain.place(anchor.set(-0.15, 4.5, 0), camera, width, height, show);
-      labels.spinal.place(anchor.set(-0.95, 1.75, -0.4), camera, width, height, show);
-      // 신경 이름표는 팔 옆 빈자리에 둔다 (팔과 손을 가리지 않게)
-      anchor.copy(wrist).add(LABEL_SHIFT.sensory);
-      labels.sensory.place(anchor, camera, width, height, show && roomy);
-      upper.localToWorld(anchor.set(0, UPPER * 0.5, 0)).add(LABEL_SHIFT.motor);
+      labels.spinal.place(anchor.set(-0.42, 1.75, -0.4), camera, width, height, show);
+      // 신경 이름표는 팔과 손을 가리지 않게 빈자리에 둔다. 감각 신경은 아래팔까지 선으로 잇는다
+      labels.sensory.place(SENSORY_LABEL_AT, camera, width, height, show && roomy);
+      sensoryLine.visible = show && roomy;
+      fore.localToWorld(anchor.set(0, FORE * 0.55, 0));
+      sensoryLine.geometry.attributes.position.setXYZ(0, anchor.x, anchor.y, anchor.z);
+      sensoryLine.geometry.attributes.position.needsUpdate = true;
+      upper.localToWorld(anchor.set(0, UPPER * 0.5, 0)).add(MOTOR_LABEL_SHIFT);
       labels.motor.place(anchor, camera, width, height, show && roomy);
       if (bubble !== shownBubble) {
         shownBubble = bubble;

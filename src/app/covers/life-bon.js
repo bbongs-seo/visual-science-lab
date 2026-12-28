@@ -14,7 +14,7 @@ const bonBone = (x1, y1, x2, y2, w, knob) => `
 /** 근육이 당기는 쪽(어깨 쪽)으로 흘러가는 작은 꺾쇠 */
 const bonChevrons = () =>
   [0, 1, 2]
-    .map((i) => `<path class="cover__bon-pull" style="animation-delay:${(-i * 0.6).toFixed(1)}s" d="M 156 98 l -7 -6 m 7 6 l -7 6" stroke="#ffe9a6" stroke-width="2.6" stroke-linecap="round" fill="none"/>`)
+    .map((i) => `<path class="cover__bon-pull" style="animation-delay:${(-i * 0.6).toFixed(1)}s" d="M 149 98 l 7 -6 m -7 6 l 7 6" stroke="#ffe9a6" stroke-width="2.6" stroke-linecap="round" fill="none"/>`)
     .join("");
 
 export const bones = () => `

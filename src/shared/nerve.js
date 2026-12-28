@@ -11,13 +11,15 @@ export const kmh = (metersPerSecond) => metersPerSecond * 3.6;
 /* 한 단계는 신경을 따라 가거나(length m ÷ speed m/s) 한 자리에서 시간을 쓴다(delay 초).
    kind: organ 감각 기관 · nerve 신경 · relay 척수에서 넘겨주기 · brain 뇌 · muscle 근육 */
 
+const MUSCLE_DELAY = 0.0187; // 명령을 받은 근육이 힘을 내기까지 (반사 전체가 화면에 적는 0.05초가 되게 맞췄다)
+
 /** 무조건 반사(뜨거운 컵에서 손 떼기): 뇌를 거치지 않고 척수에서 바로 명령이 돌아 나간다 */
 export const REFLEX = [
   { id: "skin", kind: "organ", name: "피부가 뜨거움을 받아들여요", delay: 0.005 },
   { id: "sensory", kind: "nerve", name: "감각 신경: 손 → 척수", length: 0.8, speed: 60 },
   { id: "relay", kind: "relay", name: "척수가 바로 명령해요", delay: 0.003 },
   { id: "motor", kind: "nerve", name: "운동 신경: 척수 → 팔 근육", length: 0.6, speed: 60 },
-  { id: "muscle", kind: "muscle", name: "팔 근육이 오므라들어요", delay: 0.015 },
+  { id: "muscle", kind: "muscle", name: "팔 근육이 오므라들어요", delay: MUSCLE_DELAY },
 ];
 
 /** 같은 뜨거움이 척수를 타고 뇌까지 올라가 '뜨거워!' 하고 느끼기까지 (반사와 같은 감각 신경에서 갈라진다) */
@@ -36,7 +38,7 @@ export const CONSCIOUS = [
   { id: "down", kind: "nerve", name: "뇌 → 척수로 명령이 내려가요", length: 0.4, speed: 60 },
   { id: "relay", kind: "relay", name: "척수에서 운동 신경으로 넘겨요", delay: 0.003 },
   { id: "motor", kind: "nerve", name: "운동 신경: 척수 → 팔 근육", length: 0.6, speed: 60 },
-  { id: "muscle", kind: "muscle", name: "팔 근육이 움직여요", delay: 0.015 },
+  { id: "muscle", kind: "muscle", name: "팔 근육이 움직여요", delay: MUSCLE_DELAY },
 ];
 
 /** 한 단계에 걸리는 시간(초) */

@@ -20,7 +20,7 @@ export function onForearm([x, y], angle) {
 export const BICEPS = {
   origin: [0.12, 3.5], // 어깨뼈 (위팔뼈 머리 위를 넘어간다)
   path: [[0.42, 2.6], [0.5, 1.5]],
-  insert: [0.26, -0.55], // 노뼈 앞쪽, 팔꿈치에서 약 4cm
+  insert: [0.26, -0.55], // 노뼈 앞쪽, 실제로는 팔꿈치에서 약 4cm, 잘 보이게 조금 아래에 붙였다
   tendons: [0.5, 1.0],
 };
 export const TRICEPS = {

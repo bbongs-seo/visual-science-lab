@@ -81,7 +81,7 @@ const EXIT = 0.75; // 항문을 지나 몸 밖으로 이만큼 나간 뒤 사라
 
 const BODIES = {
   mouth: { id: "mouth", title: "👄 입", text: "이로 음식을 잘게 씹고 침과 섞어 부드럽게 만들어요. 침에는 밥 속 녹말을 엿당(단맛이 나는 당)으로 바꾸는 소화 효소가 들어 있어요. 그래서 밥을 오래 씹으면 단맛이 나요!" },
-  esophagus: { id: "esophagus", title: "식도", text: "입과 위를 잇는 관이에요(어른 약 25cm). 음식이 들어오면 뒤쪽 근육부터 차례로 조이며 물결처럼 밀어 보내요. 이 꿈틀 운동 덕분에 물구나무를 서도, 무게를 느끼지 않는 우주 정거장에서도 음식이 위에 도착해요!" },
+  esophagus: { id: "esophagus", title: "식도", text: "입과 위를 잇는 관이에요(어른 약 25cm). 음식이 들어오면 뒤쪽 근육부터 차례로 조이며 물결처럼 밀어 보내요. 이 꿈틀 운동 덕분에 물구나무를 서도, 무게를 느끼지 않는 우주 정거장에서도 음식이 위에 도착해요! 목에 걸릴 수 있으니 따라 하지는 마세요." },
   stomach: { id: "stomach", title: "위", text: "주머니 모양의 근육 기관이에요. 위액을 내어 음식과 섞고 2~4시간쯤 주물러 죽처럼 만들어요. 위액 속 강한 산은 음식에 묻어 온 세균도 많이 없애 줘요. 위벽은 끈끈한 점액으로 덮여 있어 자기 위액에 녹지 않아요." },
   small: { id: "small", title: "작은창자", text: "가장 긴 소화 기관이에요. 어른 몸속에서 약 3~5m 로 꼬불꼬불 접혀 있어요. 쓸개즙·이자액과 작은창자 소화액으로 음식을 아주 작게 분해하고, 안쪽 벽의 융털로 영양소 대부분을 흡수해요." },
   large: { id: "large", title: "큰창자", text: "작은창자보다 굵지만 짧은 관이에요(어른 약 1.5m). 남은 찌꺼기에서 물을 흡수해서 찌꺼기는 점점 단단한 똥이 돼요. 큰창자 안에는 우리와 함께 사는 세균이 아주 많이 살아요." },
@@ -90,7 +90,7 @@ const BODIES = {
   gall: { id: "helper", title: "쓸개 (도우미 기관)", text: "음식이 지나가지 않는 도우미예요. 간이 만든 쓸개즙을 모아 두었다가, 음식이 작은창자에 오면 가는 관으로 짜 보내요. 쓸개즙은 지방을 작은 방울로 쪼개 소화를 도와요." },
   pancreas: { id: "helper", title: "이자 (도우미 기관)", text: "음식이 지나가지 않는 도우미예요. 녹말·단백질·지방을 모두 분해하는 이자액을 만들어 작은창자로 보내요. 실제로는 위 뒤쪽에 숨어 있어요. 핏속 당의 양을 알맞게 조절하는 일도 해요." },
   villi: { id: "villi", title: "🔍 융털", text: "작은창자 안쪽 벽의 주름에 손가락 모양 돌기(길이 약 0.5~1mm)가 빽빽이 나 있어요. 주름과 융털 덕분에 벽 넓이가 약 30m², 교실 바닥 절반쯤이나 돼요. 넓을수록 영양소를 많이 흡수해요. 융털 속 가는 혈관으로 들어간 영양소는 피를 따라 온몸으로 가요." },
-  colonWall: { id: "colon-wall", title: "🔍 큰창자 안쪽 벽", text: "큰창자 벽에는 융털이 없어요. 대신 찌꺼기에서 물을 흡수해요. 물이 너무 적게 흡수되면 묽은 설사, 너무 많이 흡수되면 딱딱한 변비가 되기 쉬워요." },
+  colonWall: { id: "colon-wall", title: "🔍 큰창자 안쪽 벽", text: "큰창자 벽에는 융털이 없어요. 찌꺼기에 남은 물을 흡수해요. 물이 너무 적게 흡수되면 묽은 설사, 너무 많이 흡수되면 딱딱한 변비가 되기 쉬워요." },
 };
 
 /** 기관마다 정보판에 보여 줄 말 (넓은 화면에서만 stay 줄을 보인다) */
@@ -99,7 +99,7 @@ const INFO = {
   esophagus: { name: "⬇️ 식도", what: "근육이 차례로 조여 밀어 보내요", up: "거꾸로 서도 근육이 밀어 보내요!", stay: "약 10초 · 길이 약 25cm", pin: "꿀꺽!" },
   stomach: { name: "🫧 위", what: "위액과 섞여 죽처럼 돼요", stay: "약 2~4시간 머물러요", pin: "주물주물" },
   small: { name: "✨ 작은창자", what: "영양소를 흡수해요 (융털!)", stay: "약 2~6시간 · 몸속 길이 약 3~5m", pin: "영양소 쏙쏙" },
-  large: { name: "💧 큰창자", what: "남은 찌꺼기에서 물을 흡수해요", stay: "약 10~30시간 넘게 · 약 1.5m", pin: "물기 쏙" },
+  large: { name: "💧 큰창자", what: "남은 찌꺼기에서 물을 흡수해요", stay: "약 10~30시간, 더 걸리기도 해요 · 약 1.5m", pin: "물기 쏙" },
   anus: { name: "🚪 항문", what: "남은 찌꺼기(똥)가 나가요", stay: "먹고 보통 하루~사흘 뒤", pin: "안녕~" },
 };
 
@@ -294,7 +294,7 @@ function torsoShape(k = 1, cy = 0.4) {
   return s;
 }
 
-export function createScene({ canvas, overlay, complete, signal }) {
+export function createScene({ canvas, overlay, complete, signal, resume }) {
   const scene = new THREE.Scene();
   useStudioLight(scene, 0.6);
   scene.add(createSkyDome({ top: 0xdff0ee, horizon: 0xfdf1e8, bottom: 0xece3f4, exponent: 0.7 }));
@@ -306,9 +306,10 @@ export function createScene({ canvas, overlay, complete, signal }) {
     direction: new THREE.Vector3(0.1, 0.06, 1).normalize(),
     wideTargetX: 1.25,
     narrowTargetX: 1.1, // 좁은 화면에서는 몸을 왼쪽으로 옮겨 오른쪽 위 정보판이 머리를 가리지 않게
-    wideDistance: 22.5,
+    wideDistance: 25,
     narrowDistance: 31,
-    targetY: PIVOT_Y,
+    targetY: 0.9,
+    narrowTargetY: PIVOT_Y,
   };
 
   scene.add(new THREE.HemisphereLight(0xfff6f2, 0xa894c0, 0.8));
@@ -633,9 +634,16 @@ export function createScene({ canvas, overlay, complete, signal }) {
     large: V(-2.95, -1.5, 0.5),
     anus: V(0.75, -5.05, 0.2),
     liver: V(-1.9, 2.95, 0.4),
-    gall: V(-1.05, 0.95, 1.0),
-    pancreas: V(1.2, -0.12, 0.3),
+    gall: V(-1.75, 1.05, 1.0),
+    pancreas: V(3.0, 0.75, 0.3),
   };
+  // 이자는 가늘어서 이름표가 다 덮는다: 몸 밖에 두고 선으로 가리킨다
+  const pancreasLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([V(1.55, 0.12, 0), LABEL_AT.pancreas]),
+    new THREE.LineBasicMaterial({ color: 0x4a3a2a, transparent: true, opacity: 0.6, depthTest: false })
+  );
+  pancreasLine.renderOrder = 6;
+  inner.add(pancreasLine);
 
   const hud = document.createElement("div");
   hud.className = "hud hud--sky";
@@ -667,6 +675,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
       flipButton.setAttribute("aria-pressed", String(!upright));
       // 음식이 이미 위를 지났으면 새로 한 입 먹고 식도를 지나는 모습부터 보게 한다
       if (!upright && trip >= STOMACH_AT) restart = true;
+      if (!upright) resume(); // 막대를 움직여 멈춰 있었어도 음식이 내려가는 모습을 바로 보여 준다
     },
     { signal }
   );
@@ -753,7 +762,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
           trip = Math.min(TRIP_END, trip + (t * stage.room) / PLAY_SECONDS[stage.id]);
         }
         state.slider = trip;
-      }
+      } else endWait = 0;
       const { stage, f } = stageAt(trip);
       const id = stage.id;
 
@@ -873,9 +882,9 @@ export function createScene({ canvas, overlay, complete, signal }) {
           blueDrops.burst(foodAt, 2, () => [(Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 0.5], 0.9);
         }
       }
-      blueDrops.step(t, 0, 1.6);
-      yellowDrops.step(t, 0, 2.2);
-      greenDrops.step(t, 0, 1.2);
+      blueDrops.step(dt, 0, 1.6);
+      yellowDrops.step(dt, 0, 2.2);
+      greenDrops.step(dt, 0, 1.2);
 
       body.updateMatrixWorld(true);
       inner.localToWorld(world.copy(foodAt));
@@ -941,7 +950,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
       const keyText = `${id}|${what}|${roomy}`;
       if (keyText !== shown) {
         shown = keyText;
-        $(".dig-stage").textContent = info.name;
+        $(".dig-stage").textContent = id === "esophagus" && upside ? "⬆️ 식도" : info.name;
         $(".dig-what").textContent = what;
         const stay = $(".dig-stay");
         stay.textContent = info.stay;
@@ -953,7 +962,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
       const show = !isZoomedOut(controls, 1.45);
       const place = (name, visible = true, dy = 0) => labels[name].place(inner.localToWorld(anchor.copy(LABEL_AT[name])), camera, width, height, show && visible, dy);
       place("mouth", roomy);
-      place("esophagus");
+      place("esophagus", !(upside && id === "esophagus")); // 거꾸로 서면 「꿀꺽!」과 겹친다
       place("stomach");
       place("small");
       place("large");
@@ -961,9 +970,10 @@ export function createScene({ canvas, overlay, complete, signal }) {
       place("liver");
       place("gall", roomy);
       place("pancreas", roomy);
+      pancreasLine.visible = show && roomy;
       if (labels.follow.el.textContent !== info.pin) labels.follow.el.textContent = info.pin;
       labels.follow.place(world, camera, width, height, (id === "mouth" || halo.material.opacity > 0.3) && gone < 0.5, -26);
-      labels.mag.place(tmp.copy(magHome).addScaledVector(camera.up, (MAG_R + 0.3) * mag.scale.x), camera, width, height, mag.visible && magShow > 0.6);
+      labels.mag.place(tmp.copy(magHome).addScaledVector(camera.up, (size.wide ? 1 : -1) * (MAG_R + 0.3) * mag.scale.x), camera, width, height, mag.visible && magShow > 0.6);
     },
   };
 }

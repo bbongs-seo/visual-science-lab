@@ -3,8 +3,7 @@ import { CONSCIOUS, FEEL, judgeTap, kmh, pathTime, REFLEX, stepAt, summarize, ti
 
 describe("자극과 반응", () => {
   it("척수 반사는 약 0.05초, 보고 누르기는 0.2~0.3초: 반사가 몇 배 빠르다", () => {
-    expect(pathTime(REFLEX)).toBeGreaterThan(0.03);
-    expect(pathTime(REFLEX)).toBeLessThan(0.05);
+    expect(pathTime(REFLEX)).toBeCloseTo(0.05, 3); // 화면에 적힌 "0.05초"로 나눈 배수와 어긋나지 않게
     expect(pathTime(CONSCIOUS)).toBeGreaterThan(0.2);
     expect(pathTime(CONSCIOUS)).toBeLessThan(0.3);
     expect(timesSlower(pathTime(CONSCIOUS))).toBeGreaterThanOrEqual(4);

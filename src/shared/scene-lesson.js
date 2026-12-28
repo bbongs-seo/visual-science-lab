@@ -2,12 +2,13 @@
    레슨은 content(글·미션·퀴즈)와 createScene(3D 장면)만 만들면 되고,
    무대·컨트롤·음성·미션·퀴즈·정리는 여기서 한 번에 처리한다.
 
-   createScene({ canvas, overlay, complete, signal, pick, pause }) 이 돌려줄 것:
+   createScene({ canvas, overlay, complete, signal, pick, pause, resume }) 이 돌려줄 것:
      { scene, camera, controls, pickTargets, resize(w, h), update(dt, state) }
    - pickTargets 의 mesh.userData.body = { id, title, text } 를 누르면 설명 카드가 뜨고
      "pick:<id>" 미션이 있으면 성공 처리된다. 화면 밖 천체 버튼처럼 장면이 직접 pick(body) 를 불러도 같다.
    - complete(missionId) 로 미션 성공을 알린다.
    - pause() 는 장면을 멈춘다. 아이가 장면 속 물체를 직접 끌어 옮길 때 막대를 움직일 때처럼 쓴다.
+   - resume() 은 멈춘 장면을 다시 움직인다. 장면 속 버튼이 처음부터 보여 줄 움직임을 시작할 때 쓴다.
 
    content.slider = { label, min, max, step, value, format(v) } 를 주면 값 조절 막대가 생긴다.
    - 아이가 막대를 움직이면 state.slider 에 값이 들어가고 장면이 멈춘다(state.paused).
@@ -310,6 +311,7 @@ export function createSceneLesson({ content, createScene }) {
           signal,
           pick: (body) => showBody(body),
           pause: () => setPaused(true), // 아래에서 정의된다: 아이가 누른 뒤에야 불린다
+          resume: () => setPaused(false),
         });
         setupStageHud(overlay, $(".lesson-visual"), content.hud, signal);
 

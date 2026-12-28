@@ -40,7 +40,7 @@ export function hoursAt(u) {
 export function formatElapsed(hours) {
   const seconds = Math.round(hours * 3600);
   if (seconds < 60) return `${seconds}초`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)}분`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}분`;
   if (hours >= 10) return `${Math.round(hours)}시간`;
   const minutes = Math.round((hours % 1) * 6) * 10; // 10분 단위
   const whole = Math.floor(hours) + (minutes === 60 ? 1 : 0);

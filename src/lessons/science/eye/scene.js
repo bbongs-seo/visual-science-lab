@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createLabel, createOrbitControls, isZoomedOut } from "../../../shared/three/stage.js";
 import { createSkyDome, fbm, paintTexture, seededRandom, tileNoise, useStudioLight } from "../../../shared/three/look.js";
-import { blindSpotRange, distanceAt, formatDistance, lensImage, PUPIL_MM, pupilStep } from "../../../shared/vision.js";
+import { distanceAt, formatDistance, lensImage, PUPIL_MM, pupilStep } from "../../../shared/vision.js";
 
 /* 오른쪽 눈을 옆에서 보고, 카메라 쪽(z > 0) 절반을 잘라 낸 모형이다. z = 0 이 잘린 면.
    화면 왼쪽(-x)이 눈 앞(각막), 오른쪽(+x)이 눈 뒤(망막). 1칸 = 6 mm 라서 눈알 지름 4칸 = 약 2.4 cm.
@@ -26,9 +26,9 @@ const IRIS_MIN = 0.1; // 동공 반지름(칸) 모양 바꾸기 범위: 지름 1
 const IRIS_MAX = 0.75;
 const TREE_H = 1.5;
 const U_NEAR = 2.4; // 막대 왼쪽 끝(15 cm)일 때 수정체와 나무 사이 (화면에서는 거리를 줄여 그렸다)
-const U_FAR = 6.0; // 오른쪽 끝(6 m)
+const U_FAR = { wide: 6.0, narrow: 4.2 }; // 오른쪽 끝(6 m). 좁은 화면은 나무를 더 당겨 눈을 크게 보여 준다
 const P_NEAR = 1 / U_NEAR + 1 / V_EYE;
-const P_FAR = 1 / U_FAR + 1 / V_EYE;
+const focusPower = (u) => 1 / u + 1 / V_EYE;
 const RAY_Z = 0.035; // 빛줄기는 잘린 면 바로 앞에 그려 단면과 겹쳐 깜빡이지 않게
 const STEPS = 24;
 
@@ -63,13 +63,14 @@ const PARTS = [
   { id: "ciliary", text: "섬모체", part: [-1.28, 1.22], at: [-0.75, 2.55], narrow: false },
   { id: "pupil", text: "동공", part: [-1.62, -0.2], at: [-2.6, -1.85], narrow: true },
   { id: "lens", text: "수정체", part: [-1.1, -0.42], at: [-1.15, -2.5], narrow: true },
-  { id: "retina", text: "망막", part: [0.88, 1.5], at: [1.55, 2.5], narrow: true },
-  { id: "blind", text: "맹점", part: null, at: [2.55, -1.3], narrow: true },
-  { id: "nerve", text: "시각 신경", part: null, at: [3.15, -2.3], narrow: false },
+  { id: "retina", text: "망막", part: [0.88, 1.5], at: [1.55, 2.5], narrow: false },
+  { id: "blind", text: "맹점", part: null, at: [2.6, -0.75], narrow: true },
+  { id: "nerve", text: "시각 신경", part: null, at: [2.9, -2.6], narrow: false },
 ];
 
-// 나무(가장 멀 때)부터 시각 신경 이름표까지 들어가는 상자: 가운데 x, 너비, 높이
-const CONTENT = { x: 0.55, width: 12.2, height: 5.6 };
+// 나무(가장 멀 때)부터 오른쪽 이름표까지 들어가는 상자: 가운데 x, 너비, 높이
+const CONTENT = { wide: { x: 0.55, width: 12.2, height: 5.8 }, narrow: { x: 1.4, width: 9.8, height: 5.6 } };
+const HINT_SPACE = 50; // 좁은 화면 아래쪽 안내 문구 자리(px)
 const VIEW_DIR = new THREE.Vector3(-0.2, 0.16, 1).normalize();
 
 /* ---------------- 절차적 질감 ---------------- */
@@ -219,7 +220,7 @@ function buildTree(trunkMaterial, crownMaterial) {
   return tree;
 }
 
-export function createScene({ canvas, overlay, complete, signal }) {
+export function createScene({ canvas, overlay, complete, signal, pick, resume }) {
   const scene = new THREE.Scene();
   useStudioLight(scene, 0.6);
   const sky = createSkyDome({ top: 0xa9d8ff, horizon: 0xfdf3e3, bottom: 0xe6ecf8, exponent: 0.7, sunDir: [-0.55, 0.5, -0.65], sunColor: 0xfff1c4, sunSize: 0.02, sunGlow: 0.5, haze: 0.15 });
@@ -331,8 +332,8 @@ export function createScene({ canvas, overlay, complete, signal }) {
   eye.add(pickable(zonuleMesh, BODIES.ciliary));
 
   /* ---- 맹점(시각 신경 원판)·핏줄·시각 신경 ---- */
-  // 실제 맹점은 가운데(황반)에서 코 쪽에 있다. 잘린 모형에서 보이도록 뒤쪽 아래에 두었다
-  const discDir = new THREE.Vector3(Math.cos(32 * DEG), -Math.sin(32 * DEG) * 0.75, -Math.sin(32 * DEG) * 0.66).normalize();
+  // 실제 맹점은 가운데(황반)에서 코 쪽에 있다. 잘린 모형에서 보이면서 나무의 상을 가리지 않게 뒤쪽 아래에 두었다
+  const discDir = new THREE.Vector3(1, -1, -0.5).normalize();
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.22, 28), new THREE.MeshStandardMaterial({ color: 0xfff0b8, emissive: 0x8a6a18, emissiveIntensity: 0.35, roughness: 0.5 }));
   disc.position.copy(discDir).multiplyScalar(R_INNER - 0.012);
   disc.lookAt(0, 0, 0);
@@ -353,11 +354,11 @@ export function createScene({ canvas, overlay, complete, signal }) {
   });
   eye.add(pickable(new THREE.Mesh(mergeGeometries(vessels), new THREE.MeshStandardMaterial({ color: 0xb3203a, roughness: 0.45 })), BODIES.retina));
 
-  const nerveEnd = new THREE.Vector3(3.45, -1.2, -0.8);
+  const nerveEnd = new THREE.Vector3(3.3, -1.95, -0.8);
   const nerveCurve = new THREE.CatmullRomCurve3([
     discDir.clone().multiplyScalar(1.86),
     discDir.clone().multiplyScalar(2.2),
-    discDir.clone().multiplyScalar(2.2).add(new THREE.Vector3(0.65, -0.12, -0.1)),
+    discDir.clone().multiplyScalar(2.2).add(new THREE.Vector3(0.65, -0.3, -0.05)),
     nerveEnd,
   ]);
   const nerveMaterial = new THREE.MeshPhysicalMaterial({ color: 0xf3dc98, roughness: 0.5, sheen: 0.8, sheenColor: 0xfff6d8 });
@@ -425,9 +426,13 @@ export function createScene({ canvas, overlay, complete, signal }) {
 
   /* ---- 화면 위 글씨: 이름표와 가리키는 선 ---- */
   const leaderMaterial = new THREE.LineBasicMaterial({ color: 0x3a4570, transparent: true, opacity: 0.55, depthTest: false });
+  const LEADER = { dark: new THREE.Color(0xc8d2ff), bright: new THREE.Color(0x3a4570) };
   const discWorld = disc.position.clone().add(eye.position);
   const labels = PARTS.map((p) => {
     const label = createLabel(overlay, p.text, "season");
+    // 작은 부분은 손가락으로 누르기 어려워 이름표를 눌러도 설명이 나온다
+    label.el.style.cursor = "pointer";
+    label.el.addEventListener("click", () => pick(BODIES[p.id]), { signal });
     const at = new THREE.Vector3(EX + p.at[0], p.at[1], 0.05);
     const from = p.id === "blind" ? discWorld : p.part && new THREE.Vector3(EX + p.part[0], p.part[1], 0.05);
     let line = null;
@@ -440,6 +445,10 @@ export function createScene({ canvas, overlay, complete, signal }) {
   });
   const imageLabel = createLabel(overlay, "거꾸로 맺힌 상", "pin");
   const imageAnchor = new THREE.Vector3();
+  const imageLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([imageAnchor, imageAnchor]), leaderMaterial);
+  imageLine.renderOrder = 10;
+  imageLine.frustumCulled = false;
+  scene.add(imageLine);
 
   /* ---- 정보판: 앞에서 본 동공, 밝기 버튼, 수정체 상태, 맹점 찾기 ---- */
   const hud = document.createElement("div");
@@ -447,7 +456,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
   const btnStyle = "min-height:40px;padding:4px 2px;font-size:14px;white-space:nowrap";
   hud.innerHTML = `
     <p class="hud__place">👁️ 앞에서 본 내 눈</p>
-    <svg viewBox="0 0 120 54" style="display:block;width:100%;max-width:140px;height:auto;margin:4px auto 0" aria-hidden="true">
+    <svg class="eye-hud-front" viewBox="0 0 120 54" style="display:block;width:100%;max-width:140px;height:auto;margin:4px auto 0" aria-hidden="true">
       <defs>
         <radialGradient id="eye-hud-iris"><stop offset="0.3" stop-color="#c98a3e"/><stop offset="0.75" stop-color="#7a4220"/><stop offset="1" stop-color="#3a1c10"/></radialGradient>
         <clipPath id="eye-hud-lid"><path d="M6 27 Q60 -10 114 27 Q60 64 6 27 Z"/></clipPath>
@@ -491,15 +500,17 @@ export function createScene({ canvas, overlay, complete, signal }) {
       () => {
         bright = button.dataset.light === "bright";
         showLight();
+        resume(); // 멈춘 채로는 동공이 그대로라서 다시 움직인다
       },
       { signal }
     )
   );
 
   /* ---- 맹점 찾기 카드: 왼쪽 눈을 가리고 오른쪽 눈으로 십자를 보며 앞뒤로 움직인다 ---- */
-  const [nearTimes, farTimes] = blindSpotRange(1);
   const card = document.createElement("div");
   card.hidden = true;
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-label", "맹점 찾기");
   card.style.cssText =
     "position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:18px;border-radius:inherit;background:#fffdf7;color:#1d2340;pointer-events:auto;text-align:center;overflow:auto";
   const barStyle = "position:absolute;top:50%;height:7px;margin-top:-3.5px;background:#2f6fe0;border-radius:4px";
@@ -535,7 +546,8 @@ export function createScene({ canvas, overlay, complete, signal }) {
   function layoutCard() {
     if (card.hidden) return;
     const width = testArea.clientWidth;
-    const gap = Math.min(330, Math.max(150, width * 0.62));
+    // 점은 되도록 멀리: 가까우면 눈을 화면에 너무 바짝 대야 사라진다. 파란 줄은 점 오른쪽에도 자리가 있어야 한다
+    const gap = Math.min(330, dot.hidden ? Math.max(150, width * 0.62) : width - 34);
     const crossX = (width - gap) / 2;
     const dotX = crossX + gap;
     cross.style.left = `${crossX}px`;
@@ -558,19 +570,19 @@ export function createScene({ canvas, overlay, complete, signal }) {
         : "와! 점에서 온 빛이 <b>맹점</b>에 떨어져서 사라진 거예요. 이번에는 <b>끊긴 파란 줄</b>이에요. 같은 방법으로 ✚ 를 보며 앞뒤로 움직이면… 끊긴 곳이 <b>이어져</b> 보여요! 뇌가 맹점의 빈칸을 주변 모습으로 채워 넣기 때문이에요.";
     cardTip.textContent =
       step === 1
-        ? `✚ 에서 눈을 떼지 마세요. 화면과 눈 사이가 ✚ 와 점 사이 거리의 약 ${Math.round(nearTimes)}~${Math.round(farTimes)}배일 때 사라져요.`
+        ? "✚ 가 조금 흐려 보여도 괜찮아요. ✚ 에서 눈을 떼지 말고 아주 천천히 움직여요. (휴대폰은 약 15~20 cm, 컴퓨터는 약 20~35 cm 에서 사라져요)"
         : "평소에는 두 눈이 서로의 맹점을 가려 주고, 뇌가 빈칸을 채워서 맹점을 알아채지 못해요.";
     layoutCard();
   }
-  $('[data-act="blind"]').addEventListener(
-    "click",
-    () => {
-      card.hidden = false;
-      showStep(1);
-    },
-    { signal }
-  );
-  card.querySelector('[data-card="close"]').addEventListener("click", () => (card.hidden = true), { signal });
+  const blindButton = $('[data-act="blind"]');
+  const showCard = (open) => {
+    card.hidden = !open;
+    hud.inert = open; // 카드 뒤에 가린 버튼으로 초점이 넘어가지 않게
+    if (open) showStep(1);
+    (open ? goneButton : blindButton).focus({ preventScroll: true });
+  };
+  blindButton.addEventListener("click", () => showCard(true), { signal });
+  card.querySelector('[data-card="close"]').addEventListener("click", () => showCard(false), { signal });
   goneButton.addEventListener(
     "click",
     () => {
@@ -651,13 +663,14 @@ export function createScene({ canvas, overlay, complete, signal }) {
 
   /* ---- 상태 ---- */
   const size = { width: 0, height: 0 };
-  let power = P_FAR;
+  let far = U_FAR.wide;
+  let power = focusPower(far);
   let pupil = PUPIL_MM.bright;
   let lux = 1;
   const last = { u: -1, power: -1, pupil: -1, blur: 0 };
   let shown = "";
+  let sliderNow = 1; // 화면 크기가 바뀔 때도 지금 거리에 초점을 맞춰 둔다
 
-  window.__eyeDebug = { camera, controls }; // DEBUG-REMOVE
   return {
     scene,
     camera,
@@ -671,15 +684,22 @@ export function createScene({ canvas, overlay, complete, signal }) {
       const hudWidth = narrow ? 172 : 232;
       hud.style.width = `${hudWidth}px`;
       $(".hud__place").hidden = narrow;
+      $(".eye-hud-front").style.maxWidth = narrow ? "104px" : "140px";
+      imageLabel.el.style.marginTop = narrow ? "0" : ""; // 선 끝에 바로 붙인다
+      const content = narrow ? CONTENT.narrow : CONTENT.wide;
+      far = narrow ? U_FAR.narrow : U_FAR.wide;
+      power = focusPower(U_NEAR + (far - U_NEAR) * sliderNow);
+      last.u = -1; // 상 이름표 자리도 새 크기에 맞춰 다시 잡는다
       camera.aspect = width / height;
-      // 정보판이 덮지 않는 빈자리 가운데에 장면을 둔다: 넓은 화면은 정보판 왼쪽, 좁은 화면은 정보판 아래
+      // 정보판이 덮지 않는 빈자리 가운데에 장면을 둔다: 넓은 화면은 정보판 왼쪽, 좁은 화면은 정보판과 안내 문구 사이
       const freeW = narrow ? width : width - hudWidth - 28;
-      const freeH = narrow ? Math.max(height * 0.45, height - hud.offsetTop - hud.offsetHeight - 14) : height;
-      camera.setViewOffset(width, height, (width - freeW) / 2, -(height - freeH) / 2, width, height);
+      const bottom = narrow ? HINT_SPACE : 0;
+      const freeH = narrow ? Math.max(height * 0.3, height - hud.offsetTop - hud.offsetHeight - bottom) : height;
+      camera.setViewOffset(width, height, (width - freeW) / 2, -(height - freeH) / 2 + bottom, width, height);
       camera.updateProjectionMatrix();
       const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const distance = 1.06 * Math.max(CONTENT.width / 2 / (halfTan * freeW), CONTENT.height / 2 / (halfTan * freeH)) * height;
-      controls.target.set(CONTENT.x, 0, 0);
+      const distance = 1.06 * Math.max(content.width / 2 / (halfTan * freeW), content.height / 2 / (halfTan * freeH)) * height;
+      controls.target.set(content.x, 0, 0);
       camera.position.copy(controls.target).addScaledVector(VIEW_DIR, distance);
       controls.framedDistance = distance;
       controls.update();
@@ -688,16 +708,17 @@ export function createScene({ canvas, overlay, complete, signal }) {
 
     update(dt, state) {
       const t = state.paused ? 0 : dt;
-      const v = state.slider;
+      const v = (sliderNow = state.slider);
       const meters = distanceAt(v);
-      const u = U_NEAR + (U_FAR - U_NEAR) * v;
+      const u = U_NEAR + (far - U_NEAR) * v;
       treeGroup.position.x = LENS_X - u;
 
       // 수정체는 바로가 아니라 0.3초쯤 걸려 초점을 맞춘다: 막대를 움직이는 동안 잠깐 흐려진다
-      const need = 1 / u + 1 / V_EYE;
-      power = need + (power - need) * Math.exp(-t / 0.3);
+      // 멈춰 있을 때는 바로 맞은 모습을 보여 준다
+      const need = focusPower(u);
+      power = state.paused ? need : need + (power - need) * Math.exp(-t / 0.3);
       if (Math.abs(power - need) < 1e-5) power = need;
-      const near = clamp01((power - P_FAR) / (P_NEAR - P_FAR));
+      const near = clamp01((power - focusPower(far)) / (P_NEAR - focusPower(far)));
       lens.set(near);
       ciliary.set(near);
       zonuleMesh.morphTargetInfluences[0] = near;
@@ -718,6 +739,7 @@ export function createScene({ canvas, overlay, complete, signal }) {
       key.intensity = 0.7 + 1.5 * lux;
       scene.environmentIntensity = 0.3 + 0.3 * lux;
       backGlow.material.opacity = 0.2 + 0.15 * lux;
+      leaderMaterial.color.lerpColors(LEADER.dark, LEADER.bright, lux);
 
       /* ---- 빛줄기와 상 (값이 바뀔 때만 다시 계산) ---- */
       if (u !== last.u || power !== last.power || pupil !== last.pupil) {
@@ -732,7 +754,13 @@ export function createScene({ canvas, overlay, complete, signal }) {
         const s = Math.abs(a.y - b.y) / TREE_H;
         imageTree.scale.set(s, s, s * 0.35); // 망막에 붙은 얇은 그림처럼 납작하게
         imageTree.position.set((a.x + b.x) / 2 - 0.06 - 0.2 * s, (a.y + b.y) / 2, 0.02);
-        imageAnchor.set(EX + 0.55, Math.max(a.y, b.y) + 0.25, 0.1);
+        // 좁은 화면에서는 눈알도 정보판도 덮지 않게 오른쪽 아래에 두고 선으로 잇는다
+        if (size.width < 560) imageAnchor.set(EX + 2.0, -2.5, 0.1);
+        else imageAnchor.set(EX + 0.55, Math.max(a.y, b.y) + 0.25, 0.1);
+        const ends = imageLine.geometry.attributes.position;
+        ends.setXYZ(0, imageTree.position.x, imageTree.position.y, 0.06);
+        ends.setXYZ(1, imageAnchor.x, imageAnchor.y, imageAnchor.z);
+        ends.needsUpdate = true;
       }
       // 동공이 크면 빛이 많이 들어온다: 어두운 곳에서는 동공이 커질수록 빛줄기가 밝아진다
       const light = Math.min(1.15, (0.16 + 0.84 * lux) * (pupil / PUPIL_MM.bright) ** 2);
@@ -770,9 +798,12 @@ export function createScene({ canvas, overlay, complete, signal }) {
       for (const p of labels) {
         const visible = show && (!narrow || p.narrow);
         p.label.place(p.at, camera, width, height, visible);
+        p.label.el.style.pointerEvents = visible ? "auto" : "none";
         if (p.line) p.line.visible = visible;
       }
-      imageLabel.place(imageAnchor, camera, width, height, show && sharp > 0.5);
+      const showImage = show && sharp > 0.5;
+      imageLabel.place(imageAnchor, camera, width, height, showImage);
+      imageLine.visible = showImage && narrow;
     },
   };
 }

@@ -57,17 +57,17 @@
   animation: cover-bon-pull 1.8s linear infinite;
 }
 
-.cover__bon-pull:nth-child(5) {
+.cover__bon-pull:nth-child(6) {
   transform: translateX(-26px);
   opacity: 0.8;
 }
 
-.cover__bon-pull:nth-child(6) {
+.cover__bon-pull:nth-child(7) {
   transform: translateX(-52px);
   opacity: 0.55;
 }
 
-.cover__bon-pull:nth-child(4) {
+.cover__bon-pull:nth-child(5) {
   opacity: 0.95;
 }
 
